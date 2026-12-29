@@ -24,6 +24,16 @@ The app ranks all six categories. Removing one word or covering one image region
 | --- | --- |
 | [![History with individual and bulk deletion controls](docs/screenshots/history.png)](docs/screenshots/history.png) | [![Dashboard with prediction counts, average confidence and category distribution](docs/screenshots/analytics.png)](docs/screenshots/analytics.png) |
 
+### Account access
+
+| Log in | Sign up |
+| --- | --- |
+| [![Login form with email and password fields](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Account registration form with password confirmation](docs/screenshots/signup.png)](docs/screenshots/signup.png) |
+
+### About Us
+
+![About Us page introducing the project and how it analyzes text and images](docs/screenshots/about.png)
+
 ## Running from a Git clone
 
 The repository includes the application, training code, configuration and evaluation results. Trained weights and raw datasets are excluded. Before starting the default model, copy these files from the matching complete release, keeping their relative paths.
