@@ -2,6 +2,28 @@
 
 AI-powered six-class fake news detection using CLIP, cross-attention, DistilBERT and ResNet-50, featuring Explainable AI and an analytics dashboard.
 
+## Screenshots
+
+These screenshots show the running application with a temporary account, fictional headlines and illustrative charts. The scores reflect the model's confidence on these examples. They do not verify the headlines or measure test accuracy.
+
+### Analyze a headline and image
+
+![Analysis form with a sample headline and a chart of library visits](docs/screenshots/analyze.png)
+
+### Prediction and explanation
+
+The app ranks all six categories. Removing one word or covering one image region at a time shows how the predicted score changes.
+
+![Prediction with confidence and probabilities for all six categories](docs/screenshots/prediction.png)
+
+![Word influence scores and highlighted regions of the library visits chart](docs/screenshots/explanation.png)
+
+### History and analytics
+
+| Saved predictions | Analytics dashboard |
+| --- | --- |
+| [![History with individual and bulk deletion controls](docs/screenshots/history.png)](docs/screenshots/history.png) | [![Dashboard with prediction counts, average confidence and category distribution](docs/screenshots/analytics.png)](docs/screenshots/analytics.png) |
+
 ## Running from a Git clone
 
 The repository includes the application, training code, configuration and evaluation results. Trained weights and raw datasets are excluded. Before starting the default model, copy these files from the matching complete release, keeping their relative paths.
