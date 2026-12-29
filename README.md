@@ -4,7 +4,7 @@ Classify a headline and its photograph together, inspect the six category scores
 
 **85.56% accuracy** on 900 Fakeddit posts · **85.53% macro F1** · **83.89% accuracy** on a separate balanced test
 
-[Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
+[Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
 
 > [!IMPORTANT]
 > The model estimates which dataset category best fits the input. A **True** prediction cannot establish that a claim is accurate or that a photograph belongs to the story. Check the original source before sharing.
@@ -79,18 +79,36 @@ The ensemble classified **770 of 900** posts correctly, compared with **692** fo
 The tested environment uses **Windows, 64-bit Python 3.12 and CPU inference**. Git is needed for cloning. Internet access is needed for the initial dependency installation. Once the dependencies and weights are present, inference works offline.
 
 > [!NOTE]
-> **A Git clone or GitHub source ZIP does not include the trained weights.** Obtain the matching model bundle from the project maintainer before running inference. If you already have the complete project ZIP with weights, extract it to a writable folder and skip to step 3.
+> **Download both the source and the weights.** GitHub’s source ZIP and Git clones exclude large model files. The [v1.0.0 release](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/tag/v1.0.0) provides the matching weights separately. If you already have a full copy with the four files listed below, skip to step 3.
 
-### 1. Clone the repository
+### 1. Get the application
+
+[Download the v1.0.0 source ZIP](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/archive/refs/tags/v1.0.0.zip) and extract it to a writable folder, or clone the release with Git.
 
 ```powershell
-git clone https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection.git
+git clone --branch v1.0.0 https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection.git
 cd multimodal-fake-news-detection
 ```
 
-### 2. Restore the four model files
+### 2. Download and extract the model weights
 
-Copy the following files from the matching bundle into the indicated locations. Keep the configuration and tokenizer files already in the repository.
+[**Download fnd-weights-v1.0.0.zip**](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) (766 MB). Extract the ZIP **into the folder containing `Start_Project.bat`**. Merge the `backend` folders. The archive already contains the directory structure, so extracting directly into `backend/` would create an extra folder.
+
+Alternatively, run this PowerShell block from the freshly extracted or cloned project root. It verifies the download before extraction.
+
+```powershell
+$url = 'https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip'
+$zip = Join-Path $env:TEMP 'fnd-weights-v1.0.0.zip'
+$expected = 'b520d39a91c5a93e316706fe381d09c1ccc1878007d1dffe3bb2251566304ff9'
+if (!(Test-Path .\Start_Project.bat)) { throw 'Open PowerShell in the project root.' }
+Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -ErrorAction Stop
+if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne $expected) {
+    throw 'The weights archive failed verification. Download it again.'
+}
+Expand-Archive -LiteralPath $zip -DestinationPath . -ErrorAction Stop
+```
+
+The ZIP includes the [OpenAI CLIP license notice](https://github.com/openai/CLIP/blob/main/LICENSE) and these four files.
 
 | Destination relative to the project root | Purpose |
 |---|---|
