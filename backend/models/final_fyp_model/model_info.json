@@ -1,0 +1,6 @@
+{
+  "architecture": "DistilBERT + ResNet50 + Gated Multimodal Fusion",
+  "num_classes": 6,
+  "test_macro_f1": 0.8697,
+  "test_accuracy": 0.8731
+}

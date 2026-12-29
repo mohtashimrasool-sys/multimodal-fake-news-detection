@@ -1,0 +1,8 @@
+{
+  "clip_weight": 0.8,
+  "temperature": 0.95,
+  "previous_temperature": 1.05,
+  "sha256": "25090c42902620dca4f939ee6100499944b560cf969a8d89889c232200241f90",
+  "previous_sha256": "fc7396a0eaafd9699db585aa26629dc62e8b7c733690375c3a4c8d170e77d6d7",
+  "base_sha256": "504239a186a18beb2d2f1f8d076562d48de51ee3daa31773ca7bfdf0701343b0"
+}

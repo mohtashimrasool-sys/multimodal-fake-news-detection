@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prediction History · Fake News Detection</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="protected">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="logo.svg" alt="" width="38" height="38" />
+        <span class="brand-name">FakeNews Detection</span>
+      </a>
+      <nav class="nav-right">
+        <a class="nav-link" href="index.html">Analyze</a>
+        <a class="nav-link" href="about.html">About us</a>
+        <span id="authSlot" style="display:flex;align-items:center;gap:12px"></span>
+      </nav>
+    </div>
+  </header>
+
+  <section class="history-hero">
+    <div class="container">
+      <p class="welcome" id="welcome"></p>
+      <h1>Your prediction history</h1>
+      <p>Review the text, image, and results from your previous analyses. Only your account’s saved predictions are shown.</p>
+    </div>
+  </section>
+
+  <main class="container history-main">
+    <button id="clearHistory" type="button" class="history-delete" hidden>Clear all history</button>
+    <p id="historyState" class="history-state" role="status" aria-live="polite">Loading your history…</p>
+    <section id="historyList" class="history-list" aria-label="Saved predictions" hidden></section>
+    <button id="loadMore" type="button" class="btn-secondary" hidden>Load older predictions</button>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <strong>Fake News Detection using Text and Image Analysis</strong>
+      <span>Predictions are classifications, not independent fact checks.</span>
+    </div>
+  </footer>
+
+  <script src="auth.js"></script>
+  <script src="history.js"></script>
+</body>
+</html>

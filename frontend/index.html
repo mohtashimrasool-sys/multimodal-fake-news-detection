@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fake News Detection System</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="protected">
+
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="logo.svg" alt="" width="38" height="38" />
+        <span class="brand-name">FakeNews Detection</span>
+      </a>
+      <nav class="nav-right">
+        <a class="nav-link active" href="index.html">Analyze</a>
+        <a class="nav-link" href="about.html">About us</a>
+        <span id="authSlot" style="display:flex;align-items:center;gap:12px"></span>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-inner">
+      <p class="welcome" id="welcome"></p>
+      <h1>Check the story before you share it</h1>
+          <p>Enter a headline or short caption with its image. The model estimates which of six Fakeddit categories they resemble. It cannot verify facts or reliably detect a photo paired with the wrong caption.</p>
+    </div>
+  </section>
+
+  <main class="container">
+
+    <section class="card analyze-card">
+      <div class="analyze-grid">
+
+        <div class="field">
+          <div class="field-head">
+            <label for="newsText">
+              <span class="field-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg></span>
+              News text
+            </label>
+            <span class="counter" id="charCount">0 / 2,000 characters</span>
+          </div>
+          <textarea id="newsText" rows="10" maxlength="2000" aria-describedby="inputHint" placeholder="Enter a headline or caption..."></textarea>
+          <p class="input-hint" id="inputHint">CLIP reads up to 77 tokens and DistilBERT up to 64, including special tokens. Your full submission and image are saved in History.</p>
+        </div>
+
+        <div class="field">
+          <div class="field-head">
+            <label for="imageInput">
+              <span class="field-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+              Related image
+            </label>
+          </div>
+
+          <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Upload an image">
+            <div class="dz-icon" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            </div>
+            <p class="dz-title">Drop an image here</p>
+            <p class="dz-sub">PNG, JPG, JPEG or WebP (maximum 10 MB)</p>
+            <button type="button" class="btn-secondary" id="chooseBtn">Choose image</button>
+          </div>
+
+          <div class="preview" id="preview" hidden>
+            <img id="previewImg" alt="Selected image preview" />
+            <div class="preview-bar">
+              <span class="file-name" id="fileName"></span>
+              <button type="button" class="btn-remove" id="removeBtn">Remove</button>
+            </div>
+          </div>
+
+          <input type="file" id="imageInput" class="sr-only" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" tabindex="-1" />
+        </div>
+
+      </div>
+
+      <div class="error" id="errorBox" role="alert" hidden></div>
+
+      <button type="button" class="btn-primary" id="analyzeBtn">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="analyzeLabel">Analyze News</span>
+      </button>
+    </section>
+
+    <section class="result" id="result" hidden>
+      <div class="result-head">
+        <h2>Analysis result</h2>
+        <span class="status-badge">Analysis complete</span>
+      </div>
+
+      <p id="resultNotice" class="result-notice" role="status" hidden></p>
+      <div class="report-input">
+        <img id="reportImage" alt="Submitted image" />
+        <div><strong>Submitted text</strong><p id="reportText"></p><small id="reportDate"></small></div>
+      </div>
+      <div class="result-cards">
+        <div class="card stat-card prediction-card">
+          <span class="stat-label">Prediction</span>
+          <span class="stat-value" id="predictionValue">—</span>
+          <span class="stat-note" id="predictionNote"></span>
+        </div>
+        <div class="card stat-card confidence-card">
+          <span class="stat-label">Model confidence</span>
+          <span class="stat-value" id="confidenceValue">—</span>
+          <div class="meter"><div class="meter-fill" id="confidenceMeter"></div></div>
+        </div>
+      </div>
+
+      <div class="card probs-card">
+        <h3>Class probabilities</h3>
+        <div id="probList" class="prob-list"></div>
+      </div>
+      <section class="card probs-card" id="xai" hidden>
+        <h3>What influenced the prediction?</h3>
+        <div class="explanation-grid">
+          <div><h4>Word influence</h4>
+            <p>Each number shows how many percentage points the predicted category loses when that word is hidden. The model checks the first 24 words. Negative numbers mean the score rose.</p>
+            <div id="wordScores"></div>
+          </div>
+          <div><h4>Image focus</h4>
+            <img id="focusMap" width="224" height="224" alt="Highlighted areas of the center crop used by the model" />
+            <p id="focusCaption"></p>
+          </div>
+        </div>
+        <p>These are approximate explanations of one prediction. They cannot establish whether text or pixels are false.</p>
+      </section>
+      <section class="card probs-card verification">
+        <h3>Before you share</h3>
+        <p>Model confidence measures how strongly the classifier favors a category. It cannot confirm a claim or verify that a photo belongs to this story.</p>
+        <ol>
+          <li>Find the original publisher and check the date and location.</li>
+          <li>Compare the claim with independent reporting or a primary source.</li>
+          <li>Use a reverse image search to check where the photo appeared earlier.</li>
+        </ol>
+        <button id="printReport" type="button" class="btn-secondary">Print or save PDF</button>
+      </section>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">How the system works</h2>
+      <ol class="steps">
+        <li class="card step">
+          <span class="step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg></span>
+          <h4>Text analysis</h4>
+          <p>CLIP and DistilBERT convert the news text into contextual features.</p>
+        </li>
+        <li class="card step">
+          <span class="step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+          <h4>Image analysis</h4>
+          <p>The related image is analyzed using CLIP and ResNet-50.</p>
+        </li>
+        <li class="card step">
+          <span class="step-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8"/><path d="M20 4l-8 8"/><path d="M12 12v8"/><polyline points="9 17 12 20 15 17"/></svg></span>
+          <h4>Multimodal fusion</h4>
+          <p>Text and image features are combined to generate the final prediction.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2 class="section-title">Detection technology</h2>
+      <dl class="tech-grid">
+        <div class="tech-tile"><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="14 3 14 9 20 9"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>Text model</dt><dd>CLIP and DistilBERT</dd></div>
+        <div class="tech-tile"><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>Image model</dt><dd>CLIP and ResNet-50</dd></div>
+        <div class="tech-tile"><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4l8 8"/><path d="M20 4l-8 8"/><path d="M12 12v8"/><polyline points="9 17 12 20 15 17"/></svg>Fusion model</dt><dd>Cross-attention ensemble</dd></div>
+        <div class="tech-tile"><dt><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.2"/></svg>Classes</dt><dd>6 Fakeddit categories</dd></div>
+      </dl>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <strong>Fake News Detection using Text and Image Analysis</strong>
+      <span>Final Year Project — BS Software Engineering, The University of Lahore</span>
+    </div>
+  </footer>
+
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

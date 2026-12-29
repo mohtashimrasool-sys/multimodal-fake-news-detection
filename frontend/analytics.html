@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Analytics · Fake News Detection</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="protected">
+  <header class="nav">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="logo.svg" alt="" width="38" height="38" />
+        <span class="brand-name">FakeNews Detection</span>
+      </a>
+      <nav class="nav-right">
+        <a class="nav-link" href="index.html">Analyze</a>
+        <a class="nav-link" href="about.html">About us</a>
+        <span id="authSlot" style="display:flex;align-items:center;gap:12px"></span>
+      </nav>
+    </div>
+  </header>
+
+  <section class="history-hero">
+    <div class="container">
+      <p class="welcome" id="welcome"></p>
+      <h1>Your analytics</h1>
+      <p>Explore the predictions saved to your account. Model confidence does not measure accuracy.</p>
+    </div>
+  </section>
+  <main class="container history-main">
+    <label for="period">Reporting period (UTC) </label>
+    <select id="period"><option value="0">All time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select>
+    <p id="dashStatus" role="status">Loading saved predictions...</p>
+    <section id="dashboard" hidden>
+      <div class="metrics">
+        <div class="card">Predictions<strong id="total"></strong></div>
+        <div class="card">Average model confidence<strong id="average"></strong></div>
+        <div class="card">Active days<strong id="activeDays"></strong></div>
+      </div>
+      <section class="card probs-card"><h2>Predicted categories</h2><div id="distribution"></div></section>
+      <section class="card probs-card"><h2>Last 7 days</h2><div id="activity"></div></section>
+    </section>
+    <a class="btn-secondary dash-link" href="index.html">Analyze a headline</a>
+  </main>
+  <script src="auth.js"></script>
+  <script src="analytics.js"></script>
+</body>
+</html>

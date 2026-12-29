@@ -1,0 +1,37 @@
+# Python environments and caches
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local credentials, accounts and user uploads
+.env
+.env.*
+!.env.example
+.secret_key
+*.pem
+*.key
+*.db
+*.db-*
+*.sqlite*
+backend/uploads/
+*.log
+
+# Training inputs, weights and local releases
+training/data/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.zip
+*.rar
+releases/
+
+# Local editor and operating system files
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
