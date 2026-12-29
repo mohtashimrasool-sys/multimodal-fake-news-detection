@@ -1,89 +1,183 @@
-# Fake News Detection
+# Multimodal Fake News Detection
 
-AI-powered six-class fake news detection using CLIP, cross-attention, DistilBERT and ResNet-50, featuring Explainable AI and an analytics dashboard.
+Classify a headline and its photograph together, inspect the six category scores, and see which words and image regions influenced the prediction. The application runs locally using **PyTorch**, **FastAPI** and **SQLite**, with a browser interface built in HTML, CSS and JavaScript.
+
+**85.56% accuracy** on 900 Fakeddit posts · **85.53% macro F1** · **83.89% accuracy** on a separate balanced test
+
+[Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
+
+> [!IMPORTANT]
+> The model estimates which dataset category best fits the input. A **True** prediction cannot establish that a claim is accurate or that a photograph belongs to the story. Check the original source before sharing.
+
+[![Analysis form with a sample headline and a chart of library visits](docs/screenshots/analyze.png)](docs/screenshots/analyze.png)
+
+## Features
+
+- **Analyze a text and image pair.** Submit up to 2,000 characters with one JPEG, PNG or WebP image up to 10 MB.
+- **Compare all six categories.** View the top prediction alongside the scores for True, Satire/Parody, Misleading Content, Imposter Content, False Connection and Manipulated Content.
+- **Inspect the explanation.** The app removes up to 24 words one at a time and covers nine image regions in turn. A positive word score means that removing the word lowered the predicted class probability.
+- **Manage personal history.** Review past submissions, delete an individual prediction or clear the account's history. Print a prediction or save it as a PDF from the results page.
+- **Explore analytics.** Filter by reporting period to see class counts, activity and average confidence. The dashboard has no ground-truth labels, so it cannot measure accuracy.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Browser · headline and image"] --> API["FastAPI · authentication and input validation"]
+    API --> C["CLIP ViT-B/32"]
+    API --> D["DistilBERT · text"]
+    API --> R["ResNet-50 · image"]
+    C --> A["Three bidirectional cross-attention classifiers"]
+    D --> G["Gated fusion classifier"]
+    R --> G
+    A -->|"80% · mean scores"| B["Blend six class scores"]
+    G -->|"20% · calibrated scores"| B
+    B --> P["Temperature scaling and softmax"]
+    P --> V["Prediction, probabilities and optional explanation"]
+    V --> UI
+    V --> S["SQLite records and local image files"]
+    S --> H["Personal history and analytics"]
+```
+
+The **80/20 split applies to two classifiers that both use text and images**. It does not assign 80% to text and 20% to the image.
+
+1. **CLIP branch.** The caption attends to nine image regions, and the image attends to eight groups of text tokens. Each direction uses four attention heads. The app averages three trained classifiers.
+2. **Gated branch.** DistilBERT and ResNet-50 produce separate representations. A learned gate weights their projected features before classification.
+3. **Decision.** The app blends the raw class scores, applies the final temperature of 0.95 and converts the scores to probabilities. The highest probability determines the displayed category.
+
+CLIP reads up to 77 tokens and DistilBERT up to 64, including special tokens. Both image paths use a 224 × 224 center crop. Important details can fall outside the crop or beyond the text limits.
+
+[CLIP implementation](backend/clip_ensemble.py) · [Gated model](backend/model.py) · [Prediction service](backend/predictor.py) · [Calibration settings](backend/models/clip_ensemble/settings.json)
+
+## Model performance
+
+Each column compares the same examples across models. The first two columns measure six-class classification. The last measures binary image–caption matching.
+
+| Model | Fakeddit · 900 | Balanced · 360 | NewsCLIPpings · 1,000 |
+|---|---:|---:|---:|
+| Previous deployed model | 76.89% | 72.50% | 49.00% |
+| Gated fusion | 78.33% | 77.22% | 49.50% |
+| CLIP branch alone | 83.67% | 82.22% | 53.30% |
+| **Current ensemble** | **85.56%** | **83.89%** | **53.30%** |
+
+The ensemble classified **770 of 900** posts correctly, compared with **692** for the previous deployed model. That is 78 additional correct predictions, a gain of **8.67 percentage points**.
+
+| Main test metric | Accuracy | Macro precision | Macro recall | Macro F1 |
+|---|---:|---:|---:|---:|
+| CLIP ensemble | 85.56% | 87.87% | 83.82% | 85.53% |
+
+### Interpreting the results
+
+- **Class imbalance.** Only four main-test posts have the False Connection label. The balanced test includes 60 examples per class. The ensemble classified 302 of 360 correctly.
+- **Photo mismatches.** The NewsCLIPpings check treats True as a match and the other five categories as mismatches. The ensemble identified 386 of 500 matches and only 147 of 500 mismatches. Mismatch recall fell from 65.2% to 29.4% despite the gain in overall matching accuracy.
+- **Generalization.** Training accuracy reached 99.99% versus 83.47% on validation, suggesting overfitting. Earlier experiments used these benchmarks, and the original checkpoint's full training history is unknown. Performance on new sources remains uncertain.
+
+[Evaluation report](training/clip_ensemble/README.md) · [Metrics and confusion matrices](training/clip_ensemble/evaluation.json) · [Per-example predictions](training/clip_ensemble/predictions.csv)
+
+## Installation
+
+The tested environment uses **Windows, 64-bit Python 3.12 and CPU inference**. Git is needed for cloning. Internet access is needed for the initial dependency installation. Once the dependencies and weights are present, inference works offline.
+
+> [!NOTE]
+> **A Git clone or GitHub source ZIP does not include the trained weights.** Obtain the matching model bundle from the project maintainer before running inference. If you already have the complete project ZIP with weights, extract it to a writable folder and skip to step 3.
+
+### 1. Clone the repository
+
+```powershell
+git clone https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection.git
+cd multimodal-fake-news-detection
+```
+
+### 2. Restore the four model files
+
+Copy the following files from the matching bundle into the indicated locations. Keep the configuration and tokenizer files already in the repository.
+
+| Destination relative to the project root | Purpose |
+|---|---|
+| `backend/models/final_fyp_model/gated_best.pt` | Base text and image model |
+| `backend/models/clip_ensemble/clip/pytorch_model.bin` | CLIP encoder |
+| `backend/models/clip_ensemble/heads.pt` | Fine-tuned gated classifier |
+| `backend/models/clip_ensemble/cross.pt` | Three cross-attention classifiers |
+
+The four files total about 989 MB. The application checks their hashes at startup. A generic CLIP checkpoint alone cannot replace the trained classifiers.
+
+### 3. Start the application
+
+On Windows, double-click [Start_Project.bat](Start_Project.bat) or run the following from the project root in PowerShell.
+
+```powershell
+.\Start_Project.bat
+```
+
+The launcher creates a virtual environment when needed, installs missing dependencies and starts the API and frontend on the same local server.
+
+| Local address | What to check |
+|---|---|
+| [Application](http://127.0.0.1:8000/app/) | Create an account, sign in and submit a headline with an image. |
+| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` and `num_classes` is `6`. |
+| [API documentation](http://127.0.0.1:8000/docs) | Explore the available endpoints and request formats. |
+
+Stop the server with **Ctrl+C** in its terminal. If the model fails to load, inspect the health response's `detail` field and check the four paths above.
+
+<details>
+<summary>Manual installation and smoke test</summary>
+
+Run these commands from the project root in PowerShell. Skip environment creation if the existing environment is ready.
+
+```powershell
+cd backend
+python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r tested-versions.txt
+.\venv\Scripts\python.exe smoke_test.py
+.\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
+```
+
+The [smoke test](backend/smoke_test.py) loads the actual model and uses temporary accounts, a separate database and a temporary upload folder. It checks authentication, input validation, prediction, explanations, account isolation, analytics and deletion.
+
+</details>
 
 ## Screenshots
 
-These screenshots show the running application with a temporary account, fictional headlines and illustrative charts. The scores reflect the model's confidence on these examples. They do not verify the headlines or measure test accuracy.
+The [analysis form](docs/screenshots/analyze.png) and screenshots below use a temporary account, fictional headlines and illustrative charts. Select an image to see it at full size.
 
-### Analyze a headline and image
-
-![Analysis form with a sample headline and a chart of library visits](docs/screenshots/analyze.png)
-
-### Prediction and explanation
-
-The app ranks all six categories. Removing one word or covering one image region at a time shows how the predicted score changes.
-
-![Prediction with confidence and probabilities for all six categories](docs/screenshots/prediction.png)
-
-![Word influence scores and highlighted regions of the library visits chart](docs/screenshots/explanation.png)
-
-### History and analytics
-
-| Saved predictions | Analytics dashboard |
-| --- | --- |
-| [![History with individual and bulk deletion controls](docs/screenshots/history.png)](docs/screenshots/history.png) | [![Dashboard with prediction counts, average confidence and category distribution](docs/screenshots/analytics.png)](docs/screenshots/analytics.png) |
-
-### Account access
-
-| Log in | Sign up |
-| --- | --- |
-| [![Login form with email and password fields](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Account registration form with password confirmation](docs/screenshots/signup.png)](docs/screenshots/signup.png) |
-
-### About Us
-
-![About Us page introducing the project and how it analyzes text and images](docs/screenshots/about.png)
-
-## Running from a Git clone
-
-The repository includes the application, training code, configuration and evaluation results. Trained weights and raw datasets are excluded. Before starting the default model, copy these files from the matching complete release, keeping their relative paths.
-
-- `backend/models/final_fyp_model/gated_best.pt`
-- `backend/models/clip_ensemble/clip/pytorch_model.bin`
-- `backend/models/clip_ensemble/heads.pt`
-- `backend/models/clip_ensemble/cross.pt`
-
-The complete release ZIP already contains these files. The optional expanded and pilot models require their own weights.
-
-## Run locally on Windows
-
-Extract the whole ZIP to a writable directory. Install 64-bit Python 3.12 with python on PATH. Run Start_Project.bat. The first run needs internet and space for PyTorch and other dependencies. Once startup completes, visit http://127.0.0.1:8000/app/ and create an account. Stop the server with Ctrl+C. The frontend and API use one server.
-
-Manual install or repair from PowerShell in the project folder
-
-    cd backend
-    python -m venv venv
-    .\venv\Scripts\python.exe -m pip install -r requirements.txt
-    .\venv\Scripts\python.exe smoke_test.py
-    .\venv\Scripts\python.exe -m uvicorn main:app --host 127.0.0.1 --port 8000
-
-For an existing environment skip venv creation. See backend/tested-versions.txt for the direct dependencies used in local testing. The smoke test uses temporary accounts, SQLite and uploads on a separate loopback port. It verifies HTTP responses and predictions. It does not automate browser interactions.
-
-## Project layout
-
-| Folder | Contents |
+| Prediction and six class scores | Word and image explanations |
 |---|---|
-| `frontend/` | Analysis form, accounts, prediction history and analytics |
-| `backend/` | API, prediction logic, explanations and local storage |
-| `backend/models/clip_ensemble/` | Active CLIP weights and calibration |
-| `training/clip_ensemble/` | [Evaluation report](training/clip_ensemble/README.md), metrics and predictions |
-| `training/gated_fusion/` | Earlier classifier used by the ensemble |
-| `experiment/` | Pilot results and comparison weights |
+| [![Ranked class probabilities](docs/screenshots/prediction.png)](docs/screenshots/prediction.png) | [![Word influence and image regions](docs/screenshots/explanation.png)](docs/screenshots/explanation.png) |
 
-## Model and limitations
+| Personal history | Analytics dashboard |
+|---|---|
+| [![Saved predictions and deletion options](docs/screenshots/history.png)](docs/screenshots/history.png) | [![Prediction totals, confidence and class distribution](docs/screenshots/analytics.png)](docs/screenshots/analytics.png) |
 
-The default CLIP ensemble combines CLIP cross-attention with a gated fusion classifier. It scored 770/900 (85.56%) on Fakeddit, 302/360 (83.89%) on a separate balanced set and 53.30% on NewsCLIPpings. Training accuracy was 99.99%. Overfitting and missed photo mismatches remain important limitations. See training/clip_ensemble/README.md. This model cannot verify claims independently.
+<details>
+<summary>Login, sign-up and About Us</summary>
 
-To restore the previous model, change backend/active_model.txt to expanded and restart the server. The FND_MODEL environment variable overrides this file. Check the active variant at /health.
+| Log in | Create an account |
+|---|---|
+| [![Login form](docs/screenshots/login.png)](docs/screenshots/login.png) | [![Registration form](docs/screenshots/signup.png)](docs/screenshots/signup.png) |
 
-The dashboard summarizes saved predictions for the current user. Its average confidence can include older uncalibrated records. Word removal and image occlusion are generated when analyzing a new item. Use Print or save PDF to retain them. To switch back to original weights set FND_MODEL=original in the server environment before startup. Check the active variant at /health.
+[![About the project and its approach](docs/screenshots/about.png)](docs/screenshots/about.png)
 
-## Evaluation and further training
+</details>
 
-The original external test is documented in training/evaluate_newsclip.py. This script intentionally uses the original weights and rewrites training/newsclip_predictions.csv. For the actual pilot comparison see experiment/results.json and experiment/audit.json.
+## Evaluation and training
 
-Run backend\venv\Scripts\python.exe training/make_colab_starter.py to generate releases/ColabStarter.zip with the original checkpoint for a new experiment. training/Retrain_FND.ipynb documents the separate Colab setup. Datasets and local feature caches are excluded from the ZIP.
+The final training run used **9,839 Fakeddit pairs** and **750 validation examples**. Two of the three attention classifiers also used **1,110 NewsCLIPpings training pairs**. The team selected checkpoints and the blend on validation data before scoring the test sets.
 
-## Storage and privacy
+The repository includes recorded results. Reproducing training requires the original datasets and local feature caches, which are excluded from Git. See the [training sequence and data requirements](training/clip_ensemble/README.md#reproduction) and [gated fusion experiment](training/gated_fusion/README.md).
 
-The distribution omits accounts, secrets, uploads and virtual environments. On startup the backend creates app.db, uploads and a .secret_key unless FND_SECRET is configured. Existing databases gain a nullable truncation flag. Back up local data before upgrading. Original submitted images and trimmed text are stored locally with history unless saving fails. Use non-sensitive samples. Never serve the entire project directory or share runtime data. This application runs locally. Public hosting needs further work including TLS, rate limits, storage quotas and retention controls.
+| Path | Contents |
+|---|---|
+| [frontend/](frontend/) | Browser interface, account forms, history and analytics |
+| [backend/](backend/) | FastAPI routes, inference, explanations, authentication and SQLite storage |
+| [backend/models/](backend/models/) | Model configuration, tokenizers and label mapping |
+| [training/](training/) | Data preparation, model training, tests and evaluation artifacts |
+| [experiment/](experiment/) | Earlier pilot predictions and comparison reports |
+| [docs/screenshots/](docs/screenshots/) | Application screenshots |
+
+## Privacy and deployment
+
+The local server stores accounts, submitted text and predictions in `backend/app.db` and original images in `backend/uploads/`. Keep those files and `backend/.secret_key` private. Use non-sensitive examples for demonstrations. A public deployment would need additional controls for transport security, request limits and data retention.
+
+## License
+
+The project code is available under the [MIT License](LICENSE). Third-party models and datasets retain their own terms.
