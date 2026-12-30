@@ -9,6 +9,7 @@ class RootResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    news_revision: bool = False
     external_adapter: bool = False
     status: str = Field(examples=["healthy"])
     model_loaded: bool

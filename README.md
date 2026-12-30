@@ -6,6 +6,34 @@ Classify a headline and its photograph together, inspect the six category scores
 
 [Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
 
+## Current news model
+
+This repository includes an optional news classifier trained on 625 external pairs across all six classes. Two detectors must agree before it blends three kernel classifiers (90%) with the previous prediction (10%). It uses CLIP features, image texture and auxiliary scores. Keep the repository’s two adapter files when extracting the v1.0.0 base weights. Check the health response for `news_revision`. Set `FND_NEWS_REVISION=0` before startup to disable the update.
+
+On 48 previously unused pairs the previous app scored 28/48, experimental Candidate 1 scored 38/48 and this revision scored 38/48 (79.17%). The 85% target remains open. The sources overlap with training publishers, and some labels were inferred from article context. This is a small development evaluation. The 85.56% figure applies to Fakeddit only.
+
+
+### Experimental OCR and retrieval
+
+The deployed model is unchanged by this experiment. The 85% target on independently labelled, unseen image pairs remains open.
+
+| Evaluation | Current app | Research candidate |
+|---|---:|---:|
+| Fakeddit, cached features | 770/900 | 770/900 |
+| Balanced benchmark, cached features | 302/360 | 302/360 |
+| Previously reviewed external pairs | 37/66 (56.06%) | 38/66 (57.58%) |
+
+The experiment used 685 external training pairs. We processed 943 images with English, Hindi, Telugu and Urdu OCR. We combined CLIP, compression residuals, OCR and claim retrieval features. No query on the 66 development pairs reached the 0.55 similarity threshold. The one additional correct prediction cannot be attributed to a verified fact check.
+
+The separate [LIAR-PLUS](https://github.com/Tariq60/LIAR-PLUS) text task uses six truthfulness ratings that differ from the app categories. After normalized duplicate removal, 10,247 training claims yielded 333/1,276 correct validation ratings and 332/1,278 correct test ratings (25.98%). Only 26 test queries reached the threshold. The index contains training claims only. No automatic translation is provided.
+
+To run the optional research tools, install `scikit-learn` and `tesserocr` in a separate Python environment with Pillow. Place LIAR-PLUS files from `dataset/jsonl` under `training/data/retrieval/` as `train.jsonl`, `val.jsonl` and `test.jsonl`. Put [Tesseract language files](https://github.com/tesseract-ocr/tessdata_fast) for `eng`, `hin`, `tel` and `urd` in that directory. The scripts provide claim evaluation and image lookup. The local multimodal experiment requires additional private feature caches and is excluded from the app.
+
+```bash
+python training/retrieval.py
+python training/check_claim.py "Headline to check" image.jpg
+```
+
 > [!IMPORTANT]
 > The model estimates which dataset category best fits the input. A **True** prediction cannot establish that a claim is accurate or that a photograph belongs to the story. Check the original source before sharing.
 
@@ -150,7 +178,7 @@ The ZIP includes the [OpenAI CLIP license notice](https://github.com/openai/CLIP
 | `backend/models/clip_ensemble/heads.pt` | Fine-tuned gated classifier |
 | `backend/models/clip_ensemble/cross.pt` | Three cross-attention classifiers |
 
-The v1.1.0 source includes [external_adapter.pt](backend/models/clip_ensemble/external_adapter.pt). Existing installations should update the source and keep the four original weights. If the adapter is missing, the base ensemble runs alone. [Download the adapter separately](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.1.0/external_adapter.pt) into `backend/models/clip_ensemble/` if needed. Restart and check that `external_adapter` is `true` in `/health`.
+The v1.1.0 source includes [external_adapter.pt](backend/models/clip_ensemble/external_adapter.pt). Existing installations should update the source and keep the four original weights. The two adapters load independently. [Download the adapter separately](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.1.0/external_adapter.pt) into `backend/models/clip_ensemble/` if needed. Restart and check that `external_adapter` is `true` in `/health`.
 
 The four files total about 989 MB. The application checks their hashes at startup. A generic CLIP checkpoint alone cannot replace the trained classifiers.
 
@@ -167,7 +195,7 @@ The launcher creates a virtual environment when needed, installs missing depende
 | Local address | What to check |
 |---|---|
 | [Application](http://127.0.0.1:8000/app/) | Create an account, sign in and submit a headline with an image. |
-| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` `num_classes` is `6` and `external_adapter` is `true`. |
+| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` `num_classes` is `6` and both `external_adapter` and `news_revision` are `true`. |
 | [API documentation](http://127.0.0.1:8000/docs) | Explore the available endpoints and request formats. |
 
 Stop the server with **Ctrl+C** in its terminal. If the model fails to load, inspect the health response's `detail` field and check the four paths above.

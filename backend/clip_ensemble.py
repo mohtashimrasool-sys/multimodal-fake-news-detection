@@ -1,4 +1,5 @@
 """Offline six-class CLIP and legacy ensemble."""
+import os
 import base64,io,json,re
 import torch
 from torch import nn
@@ -70,6 +71,11 @@ class Ensemble:
         self.scale=settings['previous_temperature']
         adapter=root/'external_adapter.pt'
         self.adapter=torch.load(adapter,map_location='cpu',weights_only=True) if adapter.exists() else None
+        self.revision = None
+        revision = root / "news_revision.pt"
+        if revision.exists() and os.getenv("FND_NEWS_REVISION") != "0":
+            from news_revision import load_revision
+            self.revision = load_revision(revision)
         self.models=[]
         for state in torch.load(root/'cross.pt',map_location='cpu',weights_only=True):
             net=Cross()
@@ -114,6 +120,9 @@ class Ensemble:
             legacy=p.model.fuse(tx.expand(n,-1),im.expand(n,-1)).cpu()
             result=self.weight*clip+(1-self.weight)*legacy/self.scale
             result=self.adapt(t,v,result,p.temperature)
+            if self.revision is not None:
+                from news_revision import refine
+                result = refine(self.revision, t[:, 0], v[:, 0], images or [image], result, p.temperature)
             if not torch.isfinite(result).all():
                 raise ValueError("Invalid ensemble scores")
             return result

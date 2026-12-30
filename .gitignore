@@ -23,6 +23,7 @@ backend/uploads/
 training/data/
 *.pt
 !backend/models/clip_ensemble/external_adapter.pt
+!backend/models/clip_ensemble/news_revision.pt
 *.pth
 *.bin
 *.safetensors

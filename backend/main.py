@@ -215,6 +215,7 @@ def health(request: Request):
     return {
         "status": "healthy" if loaded else "unhealthy",
         "model_loaded": loaded,
+        "news_revision": loaded and getattr(getattr(request.app.state.predictor, "ensemble", None), "revision", None) is not None,
         "external_adapter": loaded and getattr(getattr(request.app.state.predictor, "ensemble", None), "adapter", None) is not None,
         "variant": request.app.state.predictor.variant if loaded else None,
         "device": str(config.DEVICE),
