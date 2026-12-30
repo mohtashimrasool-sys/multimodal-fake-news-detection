@@ -22,6 +22,7 @@ backend/uploads/
 # Training inputs, weights and local releases
 training/data/
 *.pt
+!backend/models/clip_ensemble/external_adapter.pt
 *.pth
 *.bin
 *.safetensors

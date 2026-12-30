@@ -57,6 +57,9 @@ class Predictor:
             metadata = json.loads((report / "settings.json").read_text())
             base_hash = metadata["base_sha256"]
             path = report / "heads.pt"
+            adapter = report / "external_adapter.pt"
+            if adapter.exists() and self._sha256(adapter) != metadata.get("adapter_sha256"):
+                raise ModelLoadError("External adapter failed verification. Restore the file from the matching release.")
             if (self._sha256(path) != metadata["previous_sha256"] or
                 self._sha256(report / "cross.pt") != metadata["sha256"] or
                 self._sha256(report / "clip/pytorch_model.bin") !=

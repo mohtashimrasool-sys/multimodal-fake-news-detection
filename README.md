@@ -11,6 +11,8 @@ Classify a headline and its photograph together, inspect the six category scores
 
 [![Analysis form with a sample headline and a chart of library visits](docs/screenshots/analyze.png)](docs/screenshots/analyze.png)
 
+**[v1.1.0 external news update](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/tag/v1.1.0)** · The updated model matched 28 of 60 external labels (46.67%), up from 12 of 60 (20.00%). Only the final 12 examples were reserved until the last candidate. [Read the evaluation](#external-news-pilot).
+
 ## Project guides
 
 | PDF | Where to start |
@@ -19,7 +21,7 @@ Classify a headline and its photograph together, inspect the six category scores
 | [Viva Guide](docs/guides/Viva_Guide.pdf) | Practice committee questions and explain the test results and limitations. |
 | [Code and Technical Viva](docs/guides/Project_Code_and_Technical_Viva.pdf) | Trace the code, tensor dimensions and training pipeline. |
 
-Use bookmarks A1–A6 for the evaluation and training records and B01–B10 for beginner lessons and worked calculations. The original walkthrough references v1.0.0. The current code includes the headline update described below.
+Start with **C01–C03** for the current decision rule, external results and viva questions. Use bookmarks A1–A6 for the evaluation and training records and B01–B10 for beginner lessons and worked calculations. The original walkthrough references v1.0.0. The current code includes the headline update described below.
 
 The CLIP ensemble skips marked opening labels such as `Breaking:` while preserving phrases like `Breaking the record`. History retains the submitted text. On 750 paired inputs, adding a label changed 109 predictions before the fix and zero afterward. None of the original benchmark inputs triggered the rule. [See the headline audit](training/clip_ensemble/headline_audit.json).
 
@@ -44,7 +46,10 @@ flowchart TD
     R --> G
     A -->|"80% · mean scores"| B["Blend six class scores"]
     G -->|"20% · calibrated scores"| B
-    B --> P["Temperature scaling and softmax"]
+    C --> E["External classifier and two domain detectors"]
+    B --> F["Compare calibrated scores if both detectors agree"]
+    E --> F
+    F --> P["Selected six-class probabilities"]
     P --> V["Prediction, probabilities and optional explanation"]
     V --> UI
     V --> S["SQLite records and local image files"]
@@ -55,7 +60,8 @@ The **80/20 split applies to two classifiers that both use text and images**. It
 
 1. **CLIP branch.** The caption attends to nine image regions, and the image attends to eight groups of text tokens. Each direction uses four attention heads. The app averages three trained classifiers.
 2. **Gated branch.** DistilBERT and ResNet-50 produce separate representations. A learned gate weights their projected features before classification.
-3. **Decision.** The app blends the raw class scores, applies the final temperature of 0.95 and converts the scores to probabilities. The highest probability determines the displayed category.
+3. **Base prediction.** The app blends the raw class scores, divides by 0.95 and applies softmax.
+4. **External classifier.** A six-class ridge classifier uses the two global CLIP vectors. Two detectors trained on different samples of Fakeddit must both accept the input. The app then uses the external scores only if their highest probability exceeds the base model's highest probability. Its temperature of 0.09 was fitted on leave-one-out training predictions. The explanation repeats the same decision for each modified input.
 
 CLIP reads up to 77 tokens and DistilBERT up to 64, including special tokens. Both image paths use a 224 × 224 center crop. Important details can fall outside the crop or beyond the text limits.
 
@@ -77,6 +83,21 @@ The ensemble classified **770 of 900** posts correctly, compared with **692** fo
 | Main test metric | Accuracy | Macro precision | Macro recall | Macro F1 |
 |---|---:|---:|---:|---:|
 | CLIP ensemble | 85.56% | 87.87% | 83.82% | 85.53% |
+
+### External news pilot
+
+We fitted the additional classifier using **48 examples, eight per class**, with frozen encoders. The first three candidates fell below 770 correct on Fakeddit. The fourth preserved all three benchmark predictions across 2,260 cases and changed 28 of the 60 external predictions.
+
+| Six-class evaluation | Base ensemble | With adapter |
+|---|---:|---:|
+| Original comparison | 2/24 (8.33%) | 10/24 (41.67%) |
+| Additional development set | 7/24 (29.17%) | 13/24 (54.17%) |
+| Final holdout | 3/12 (25.00%) | 5/12 (41.67%) |
+| All external examples | 12/60 (20.00%) | 28/60 (46.67%) |
+
+Across ten cases per class, correct counts changed from 6 to 7 for True, 4 to 4 for Satire, 0 to 4 for Misleading, 1 to 8 for Imposter, 0 to 1 for False Connection and 1 to 4 for Manipulated.
+
+These manually labeled examples use English paraphrases, publisher images and screenshots. Training and evaluation share publishers. Source style can be a shortcut. The first 48 evaluation cases and the original benchmarks were checked during development. The final holdout has only two items per class. **Neither 46.67% nor 85.56% establishes general real-world accuracy.** [Review the case-level results](training/external_news/results.csv) and [methods](training/external_news/README.md).
 
 ### Interpreting the results
 
@@ -129,6 +150,8 @@ The ZIP includes the [OpenAI CLIP license notice](https://github.com/openai/CLIP
 | `backend/models/clip_ensemble/heads.pt` | Fine-tuned gated classifier |
 | `backend/models/clip_ensemble/cross.pt` | Three cross-attention classifiers |
 
+The v1.1.0 source includes [external_adapter.pt](backend/models/clip_ensemble/external_adapter.pt). Existing installations should update the source and keep the four original weights. If the adapter is missing, the base ensemble runs alone. [Download the adapter separately](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.1.0/external_adapter.pt) into `backend/models/clip_ensemble/` if needed. Restart and check that `external_adapter` is `true` in `/health`.
+
 The four files total about 989 MB. The application checks their hashes at startup. A generic CLIP checkpoint alone cannot replace the trained classifiers.
 
 ### 3. Start the application
@@ -144,7 +167,7 @@ The launcher creates a virtual environment when needed, installs missing depende
 | Local address | What to check |
 |---|---|
 | [Application](http://127.0.0.1:8000/app/) | Create an account, sign in and submit a headline with an image. |
-| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` and `num_classes` is `6`. |
+| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` `num_classes` is `6` and `external_adapter` is `true`. |
 | [API documentation](http://127.0.0.1:8000/docs) | Explore the available endpoints and request formats. |
 
 Stop the server with **Ctrl+C** in its terminal. If the model fails to load, inspect the health response's `detail` field and check the four paths above.
@@ -191,7 +214,7 @@ The [analysis form](docs/screenshots/analyze.png) and screenshots below use a te
 
 ## Evaluation and training
 
-The final training run used **9,839 Fakeddit pairs** and **750 validation examples**. Two of the three attention classifiers also used **1,110 NewsCLIPpings training pairs**. The team selected checkpoints and the blend on validation data before scoring the test sets.
+The base training run used **9,839 Fakeddit pairs** and **750 validation examples**. Two of the three attention classifiers also used **1,110 NewsCLIPpings training pairs**. The external adapter was trained separately on 48 new examples.
 
 The repository includes recorded results. Reproducing training requires the original datasets and local feature caches, which are excluded from Git. See the [training sequence and data requirements](training/clip_ensemble/README.md#reproduction) and [gated fusion experiment](training/gated_fusion/README.md).
 

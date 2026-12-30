@@ -68,11 +68,28 @@ class Ensemble:
         self.encoder=Encoder(root/'clip')
         self.weight=settings['clip_weight']
         self.scale=settings['previous_temperature']
+        adapter=root/'external_adapter.pt'
+        self.adapter=torch.load(adapter,map_location='cpu',weights_only=True) if adapter.exists() else None
         self.models=[]
         for state in torch.load(root/'cross.pt',map_location='cpu',weights_only=True):
             net=Cross()
             net.load_state_dict(state)
             self.models.append(net.eval())
+
+    def adapt(self,t,v,result,temperature):
+        """Use the external head only on agreement of both domain detectors."""
+        state=self.adapter
+        if state is None:
+            return result
+        x=torch.cat([t[:,0],v[:,0]],dim=1)
+        def linear(layer):
+            center,weights,bias=layer
+            return (x-center)@weights+bias
+        eligible=(linear(state['detector'])>state['threshold']) & (
+            linear(state['sparse'])>state['sparse_threshold'])
+        external=linear(state['head'])/state['temp']
+        stronger=external.softmax(1).amax(1)>(result/temperature).softmax(1).amax(1)
+        return torch.where((eligible & stronger)[:,None],external*temperature,result)
 
     @torch.inference_mode()
     def run(self,p,text,image,explain):
@@ -96,6 +113,7 @@ class Ensemble:
             clip=torch.stack([m(t,v) for m in self.models]).mean(0)
             legacy=p.model.fuse(tx.expand(n,-1),im.expand(n,-1)).cpu()
             result=self.weight*clip+(1-self.weight)*legacy/self.scale
+            result=self.adapt(t,v,result,p.temperature)
             if not torch.isfinite(result).all():
                 raise ValueError("Invalid ensemble scores")
             return result

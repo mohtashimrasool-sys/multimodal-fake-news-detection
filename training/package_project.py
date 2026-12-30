@@ -14,6 +14,7 @@ for folder,patterns in {
     'training/gated_fusion':['*.json','*.csv','*.md','heads.pt'],
     'docs/screenshots':['*.png'],
     'docs/guides':['*.pdf'],
+    'training/external_news':['*.py','*.md','*.csv','*.json'],
     'frontend':['*.js','*.html','*.css','*.svg'],
     'training':['*.py'],
     'training/expanded_run':['*.json','*.csv','*.md','heads.pt'],
