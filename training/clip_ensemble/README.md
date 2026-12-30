@@ -23,3 +23,11 @@ Use the repository root and the tested backend environment. The release includes
 5. training/clip_ensemble_parity.py checks the installed release against predictions.csv.
 
 The training scripts do not replace deployed weights. To restore 76.89% set backend/active_model.txt to expanded and restart with FND_MODEL unset.
+
+## Headline sensitivity
+
+The local predictor skips delimited opening labels (Breaking, Breaking News, Just In, News Alert and Developing Story) before both branches and the explanation. It preserves the submitted text in history. The weights and calibration are unchanged. Plain words inside the story stay in place.
+
+[The paired audit](headline_audit.json) uses the same image for each plain and decorated caption. It cycles five labels over the 750 validation items, 150 per label. Before preprocessing, 109 predictions changed and 577 decorated inputs were correct. After preprocessing, zero changed and 626 were correct, matching the plain inputs by construction. The model remains sensitive to other wording. These are synthetic validation variants, not an independent estimate of accuracy.
+
+None of the 900 main, 360 balanced or 1,000 matching test captions triggered the rule. All cached decisions matched the saved report. Run training/check_headlines.py with the original data and feature caches to reproduce the comparison. Run backend/test_headline.py for standalone text checks and backend/smoke_test.py for integration tests.

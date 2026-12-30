@@ -119,6 +119,11 @@ function makeHistoryCard(entry) {
   const textBody = document.createElement("p");
   textBody.textContent = entry.text || "No text saved.";
   textDetails.append(textSummary, textBody);
+  if (entry.ignored_prefix) {
+    const note = document.createElement("small");
+    note.textContent = `Opening label skipped during analysis: “${entry.ignored_prefix}”`;
+    textDetails.append(note);
+  }
 
   const variant = document.createElement("small");
   variant.textContent = ["clip_ensemble", "phase2"].includes(entry.variant) ? "CLIP cross-attention" : entry.variant === "expanded" ? "Expanded model" : entry.variant === "pilot" ? "Fine-tuned pilot" : entry.variant === "original" ? "Original model" : "Earlier record";

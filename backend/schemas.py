@@ -23,6 +23,7 @@ class PredictionResponse(BaseModel):
     class_name: str
     confidence: float
     variant: str
+    ignored_prefix: str = ""
     explanation: Optional[dict] = None
     text_truncated: bool
     history_saved: bool

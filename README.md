@@ -11,6 +11,18 @@ Classify a headline and its photograph together, inspect the six category scores
 
 [![Analysis form with a sample headline and a chart of library visits](docs/screenshots/analyze.png)](docs/screenshots/analyze.png)
 
+## Project guides
+
+| PDF | Where to start |
+| --- | --- |
+| [Understand Your Project](docs/guides/Understand_Your_Project.pdf) | Follow a prediction from the browser to the model and rehearse a live demonstration. |
+| [Viva Guide](docs/guides/Viva_Guide.pdf) | Practice committee questions and explain the test results and limitations. |
+| [Code and Technical Viva](docs/guides/Project_Code_and_Technical_Viva.pdf) | Trace the code, tensor dimensions and training pipeline. |
+
+Use bookmarks A1–A6 for the evaluation and training records and B01–B10 for beginner lessons and worked calculations. The original walkthrough references v1.0.0. The current code includes the headline update described below.
+
+The CLIP ensemble skips marked opening labels such as `Breaking:` while preserving phrases like `Breaking the record`. History retains the submitted text. On 750 paired inputs, adding a label changed 109 predictions before the fix and zero afterward. None of the original benchmark inputs triggered the rule. [See the headline audit](training/clip_ensemble/headline_audit.json).
+
 ## Features
 
 - **Analyze a text and image pair.** Submit up to 2,000 characters with one JPEG, PNG or WebP image up to 10 MB.

@@ -93,7 +93,11 @@ def check():
     assert len(list(main.UPLOAD_DIR.iterdir()))==len(db.list_history(1))==2
     plain = request("/predict",200,b,form("city park",png))
     fields = b'--test123\r\nContent-Disposition: form-data; name="explain_result"\r\n\r\ntrue\r\n'
-    annotated = request("/predict",200,b,fields + form("city park",png))
+    prefix = "Breaking: " if health["variant"] == "clip_ensemble" else ""
+    annotated = request("/predict",200,b,fields + form(prefix + "city park",png))
+    assert annotated["ignored_prefix"] == prefix.strip()
+    saved = request("/history",token=b)["items"][0]
+    assert saved["text"] == prefix + "city park" and saved["ignored_prefix"] == prefix.strip()
     assert annotated["class_probabilities"] == plain["class_probabilities"]
     assert annotated["variant"] == health["variant"]
     assert request("/history",token=b)["items"][0]["variant"] == health["variant"]

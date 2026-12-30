@@ -11,6 +11,7 @@ from torchvision import transforms
 from transformers import AutoTokenizer, PreTrainedTokenizerFast
 
 import config
+from headline import split_headline
 from model import ModelLoadError, build_model
 
 logger = logging.getLogger("fakenews.predictor")
@@ -183,6 +184,9 @@ class Predictor:
             explanation = None
             with self._lock:
                 text = text.strip()
+                ignored_prefix = ""
+                if self.variant == "clip_ensemble":
+                    text, ignored_prefix = split_headline(text)
                 token_ids = self.tokenizer(text, truncation=False, verbose=False)["input_ids"]
                 clip_cut = False
                 if self.variant == "clip_ensemble":
@@ -207,6 +211,7 @@ class Predictor:
         top = max(range(len(probs)), key=probs.__getitem__)
         return {
             "variant": self.variant,
+            "ignored_prefix": ignored_prefix,
             "explanation": explanation,
             "text_truncated": clip_cut or len(token_ids) > config.MAX_TEXT_LENGTH,
             "predicted_class": top,

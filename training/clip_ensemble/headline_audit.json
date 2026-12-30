@@ -1,0 +1,74 @@
+{
+  "combined900": {
+    "size": 900,
+    "normalized": 0,
+    "before": 770,
+    "after": 770,
+    "changed": 0
+  },
+  "balanced360": {
+    "size": 360,
+    "normalized": 0,
+    "before": 302,
+    "after": 302,
+    "changed": 0
+  },
+  "news1000": {
+    "size": 1000,
+    "normalized": 0,
+    "before": 533,
+    "after": 533,
+    "changed": 0
+  },
+  "stress": {
+    "pairs": 750,
+    "before_flips": 109,
+    "after_flips": 0,
+    "plain_correct": 626,
+    "before_correct": 577,
+    "after_correct": 626
+  },
+  "prefixes": {
+    "Breaking:": {
+      "pairs": 150,
+      "before_flips": 17,
+      "after_flips": 0,
+      "plain_correct": 127,
+      "before_correct": 117,
+      "after_correct": 127
+    },
+    "BREAKING NEWS:": {
+      "pairs": 150,
+      "before_flips": 18,
+      "after_flips": 0,
+      "plain_correct": 120,
+      "before_correct": 115,
+      "after_correct": 120
+    },
+    "Just in:": {
+      "pairs": 150,
+      "before_flips": 15,
+      "after_flips": 0,
+      "plain_correct": 124,
+      "before_correct": 117,
+      "after_correct": 124
+    },
+    "News alert:": {
+      "pairs": 150,
+      "before_flips": 21,
+      "after_flips": 0,
+      "plain_correct": 131,
+      "before_correct": 123,
+      "after_correct": 131
+    },
+    "Developing story:": {
+      "pairs": 150,
+      "before_flips": 38,
+      "after_flips": 0,
+      "plain_correct": 124,
+      "before_correct": 105,
+      "after_correct": 124
+    }
+  },
+  "eligible": true
+}

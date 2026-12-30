@@ -5,7 +5,7 @@ from zipfile import ZipFile
 root = Path(__file__).resolve().parent.parent
 backend = root / "backend"
 model = backend / "models" / "final_fyp_model"
-files = [backend / n for n in ("config.py", "model.py", "predictor.py", "explain.py")]
+files = [backend / n for n in ("config.py", "model.py", "predictor.py", "headline.py", "explain.py")]
 files.extend(model / n for n in ("config.json", "labels.json", "label_map.json",
              "model_info.json", "gated_best.pt", "tokenizer/tokenizer.json",
              "tokenizer/tokenizer_config.json"))

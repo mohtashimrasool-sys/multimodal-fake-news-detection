@@ -252,6 +252,7 @@ function renderResult(pred) {
 
   const notice = document.getElementById("resultNotice");
   const warnings = [];
+  if (pred.ignored_prefix) warnings.push(`The model skipped the opening label “${pred.ignored_prefix}” when scoring and explaining this headline.`);
   if (classId === 0) warnings.push("“True” is a model prediction. Check the original source and whether the photo belongs to this story.");
   if (pred.text_truncated) warnings.push("At least one text encoder truncated your input. Try a shorter caption.");
   if (pred.history_saved === false) warnings.push("This prediction could not be saved to History.");

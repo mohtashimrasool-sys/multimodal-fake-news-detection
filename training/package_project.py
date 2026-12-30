@@ -12,6 +12,8 @@ for folder,patterns in {
     'backend/models/clip_ensemble':['*.pt','settings.json','clip/*.json','clip/*.txt','clip/pytorch_model.bin'],
     'training/clip_ensemble':['*.json','*.csv','*.md','cross.pt'],
     'training/gated_fusion':['*.json','*.csv','*.md','heads.pt'],
+    'docs/screenshots':['*.png'],
+    'docs/guides':['*.pdf'],
     'frontend':['*.js','*.html','*.css','*.svg'],
     'training':['*.py'],
     'training/expanded_run':['*.json','*.csv','*.md','heads.pt'],
@@ -29,6 +31,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile(out) as z:
     env.pop('FND_MODEL',None)
     for f in ('script.js','history.js','auth.js','analytics.js'):
         subprocess.run(['node','--check','frontend/'+f],cwd=tmp,check=True)
+    subprocess.run([sys.executable,'-B','backend/test_headline.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/smoke_test.py'],cwd=tmp,env=env,check=True)
     # Check raw image and caption inference parity against feature-cache decisions.
     check="""import sys,csv,zipfile,random,torch

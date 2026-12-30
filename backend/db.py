@@ -56,6 +56,8 @@ def init_db() -> None:
             db.execute("ALTER TABLE news ADD COLUMN truncated INTEGER")
         if "variant" not in {r["name"] for r in db.execute("PRAGMA table_info(news)")}:
             db.execute("ALTER TABLE news ADD COLUMN variant TEXT")
+        if "ignored_prefix" not in {r["name"] for r in db.execute("PRAGMA table_info(news)")}:
+            db.execute("ALTER TABLE news ADD COLUMN ignored_prefix TEXT")
 
 
 # ---------- users ----------
@@ -83,8 +85,8 @@ def get_user_by_id(user_id: int) -> Optional[sqlite3.Row]:
 def save_analysis(user_id: int, text: str, image_name: str, pred: Dict[str, Any]) -> int:
     with get_db() as db:
         cur = db.execute(
-            "INSERT INTO news (text, image, user_id, truncated, variant) VALUES (?, ?, ?, ?, ?)",
-            (text, image_name, user_id, pred.get("text_truncated"), pred.get("variant")),
+            "INSERT INTO news (text, image, user_id, truncated, variant, ignored_prefix) VALUES (?, ?, ?, ?, ?, ?)",
+            (text, image_name, user_id, pred.get("text_truncated"), pred.get("variant"), pred.get("ignored_prefix")),
         )
         news_id = cur.lastrowid
         db.execute(
@@ -99,7 +101,7 @@ def save_analysis(user_id: int, text: str, image_name: str, pred: Dict[str, Any]
 def list_history(user_id: int, limit: int = 50, before: Optional[int] = None) -> List[Dict[str, Any]]:
     with get_db() as db:
         rows = db.execute(
-            "SELECT n.news_id, n.text, n.image, n.date, n.truncated, n.variant, "
+            "SELECT n.news_id, n.text, n.image, n.date, n.truncated, n.variant, n.ignored_prefix, "
             "       r.predicted_class, r.prediction, r.confidence, r.probabilities "
             "FROM news n JOIN results r ON r.news_id = n.news_id "
             "WHERE n.user_id = ? AND (? IS NULL OR n.news_id < ?) ORDER BY n.news_id DESC LIMIT ?",
@@ -108,6 +110,7 @@ def list_history(user_id: int, limit: int = 50, before: Optional[int] = None) ->
     return [
         {
             "variant": r["variant"],
+            "ignored_prefix": r["ignored_prefix"] or "",
             "text_truncated": None if r["truncated"] is None else bool(r["truncated"]),
             "news_id": r["news_id"],
             "text": r["text"],
