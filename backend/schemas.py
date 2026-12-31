@@ -24,6 +24,8 @@ class PredictionResponse(BaseModel):
     predicted_class: int
     class_name: str
     confidence: float
+    low_confidence: bool
+    warning_threshold: float
     variant: str
     ignored_prefix: str = ""
     explanation: Optional[dict] = None

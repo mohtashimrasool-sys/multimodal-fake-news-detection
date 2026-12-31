@@ -33,6 +33,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile(out) as z:
     env.pop('FND_MODEL',None)
     for f in ('script.js','history.js','auth.js','analytics.js'):
         subprocess.run(['node','--check','frontend/'+f],cwd=tmp,check=True)
+    subprocess.run([sys.executable,'-B','backend/test_factcheck.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/test_label_order.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/test_headline.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/smoke_test.py'],cwd=tmp,env=env,check=True)

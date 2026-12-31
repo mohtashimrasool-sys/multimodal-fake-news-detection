@@ -226,7 +226,7 @@ analyzeBtn.addEventListener("click", async () => {
     }
 
     if (pred.history_saved) window.FND.historyChanged();
-    renderResult(pred);
+    renderResult(pred, text);
   } catch (err) {
     showError(err.message || "Something went wrong while analyzing the news.");
   } finally {
@@ -237,8 +237,10 @@ analyzeBtn.addEventListener("click", async () => {
 /* ---------- Render result ---------- */
 document.getElementById("printReport").addEventListener("click", () => window.print());
 
-function renderResult(pred) {
-  document.getElementById("reportText").textContent = newsText.value.trim();
+function renderResult(pred, submittedText) {
+  sourceLink.value = "";
+  resetReviews(submittedText);
+  document.getElementById("reportText").textContent = submittedText;
   document.getElementById("reportImage").src = previewImg.src;
   document.getElementById("reportDate").textContent =
     "Analyzed " + new Date().toLocaleString() + " · Fakeddit";
@@ -252,6 +254,9 @@ function renderResult(pred) {
 
   const notice = document.getElementById("resultNotice");
   const warnings = [];
+  if (pred.low_confidence) warnings.push(
+    `Low confidence (${formatPercent(confidence)}). The model scored below ${formatPercent(pred.warning_threshold)}. Check the original source, date and image before relying on this prediction.`
+  );
   if (pred.ignored_prefix) warnings.push(`The model skipped the opening label “${pred.ignored_prefix}” when scoring and explaining this headline.`);
   if (classId === 0) warnings.push("“True” is a model prediction. Check the original source and whether the photo belongs to this story.");
   if (pred.text_truncated) warnings.push("At least one text encoder truncated your input. Try a shorter caption.");
@@ -332,3 +337,116 @@ function renderResult(pred) {
 
   resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+const reviewQuery = document.getElementById("reviewQuery");
+const reviewButton = document.getElementById("reviewButton");
+const reviewList = document.getElementById("reviewList");
+const reviewStatus = document.getElementById("reviewStatus");
+let reviewRun = 0;
+
+function resetReviews(text) {
+  reviewRun++;
+  reviewQuery.value = text.slice(0, 180);
+  reviewList.replaceChildren();
+  reviewStatus.textContent = "No online check yet. The model score is unchanged by search.";
+  reviewButton.disabled = false;
+}
+
+reviewQuery.addEventListener("input", () => resetReviews(reviewQuery.value));
+reviewQuery.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    reviewButton.click();
+  }
+});
+
+const sourceLink = document.getElementById("sourceLink");
+const citationLinks = new WeakMap();
+
+function normalizedLink(value) {
+  try {
+    const url = new URL(value);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return null;
+    url.hash = "";
+    return url.href;
+  } catch { return null; }
+}
+
+function checkSourceLinks() {
+  const raw = sourceLink.value.trim();
+  const url = normalizedLink(raw);
+  for (const article of reviewList.children) {
+    const line = article.querySelector(".source-status");
+    line.textContent = !raw ? "" : !url ? "Enter a valid HTTP or HTTPS link."
+      : citationLinks.get(article).includes(url)
+        ? "This review links to the supplied URL. Read the context before trusting it."
+        : "No exact match among the links extracted from this review.";
+  }
+}
+sourceLink.addEventListener("input", checkSourceLinks);
+
+function showReview(item) {
+  const url = new URL(item.url);
+  if (url.origin !== "https://factly.in" || url.username || url.password) return;
+  const article = document.createElement("article");
+  const link = document.createElement("a");
+  link.href = url.href;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  link.textContent = item.title;
+  const meta = document.createElement("small");
+  meta.textContent = "Factly · " + item.published + " · Publisher domain checked";
+  const claim = document.createElement("p");
+  claim.textContent = "Claim reviewed by Factly — " + item.claim;
+  article.append(meta, link, claim);
+  if (item.rating) {
+    const verdict = document.createElement("strong");
+    verdict.textContent = "Factly’s rating for that claim — " + item.rating;
+    article.append(verdict);
+  }
+  const status = document.createElement("p");
+  status.className = "source-status";
+  article.append(status);
+  citationLinks.set(article, (item.citations || []).map(normalizedLink));
+  reviewList.append(article);
+  checkSourceLinks();
+}
+
+reviewButton.addEventListener("click", async () => {
+  const query = reviewQuery.value.trim();
+  const run = ++reviewRun;
+  reviewList.replaceChildren();
+  if (query.length < 3) {
+    reviewStatus.textContent = "Enter at least two specific keywords.";
+    return;
+  }
+  reviewButton.disabled = true;
+  reviewStatus.textContent = "Searching published fact checks…";
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(window.FND.api + "/fact-check", {
+      method: "POST", signal: controller.signal,
+      headers: {"Content-Type": "application/json", Authorization: "Bearer " + window.FND.token()},
+      body: JSON.stringify({query})
+    });
+    if (run !== reviewRun) return;
+    if (response.status === 401) return window.FND.logout();
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    if (run !== reviewRun) return;
+    if (data.status === "unavailable") throw new Error();
+    for (const item of data.reviews) showReview(item);
+    reviewStatus.textContent = reviewList.childElementCount
+      ? "Related reviews only. Compare the people, date, place and photo. A match does not verify your submission."
+      : data.status === "need_terms" ? "Enter at least two specific keywords."
+      : "No matching Factly review found. Try different keywords. The claim remains unverified.";
+  } catch {
+    if (run === reviewRun) {
+      reviewList.replaceChildren();
+      reviewStatus.textContent = "Online search unavailable. Local analysis still works. Try again later.";
+    }
+  } finally {
+    clearTimeout(timer);
+    if (run === reviewRun) reviewButton.disabled = false;
+  }
+});

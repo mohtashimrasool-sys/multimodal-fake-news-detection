@@ -110,6 +110,20 @@
         </div>
       </div>
 
+      <section class="card probs-card review-panel" aria-labelledby="reviewHeading">
+        <h3 id="reviewHeading">Check published sources</h3>
+        <p class="input-hint">Search Factly for related fact checks. Use two to four keywords, such as a place and a name. Only the first four significant words go to Factly when you search. Your image stays local.</p>
+        <div class="review-controls">
+          <input id="reviewQuery" type="text" maxlength="180" aria-label="Public search keywords" autocomplete="off">
+          <button type="button" class="btn-secondary" id="reviewButton">Search Factly</button>
+        </div>
+        <label class="review-source" for="sourceLink">Original source URL (optional)
+          <input id="sourceLink" type="url" maxlength="2048" placeholder="https://…" autocomplete="off">
+        </label>
+        <p class="input-hint">Compared locally with links cited in the reviews. A citation can challenge the source.</p>
+        <p id="reviewStatus" role="status" aria-live="polite" class="input-hint"></p>
+        <div id="reviewList"></div>
+      </section>
       <div class="card probs-card">
         <h3>Class probabilities</h3>
         <div id="probList" class="prob-list"></div>

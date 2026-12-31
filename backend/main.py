@@ -15,6 +15,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel
 
 import config
+import factcheck
 import db
 from model import ModelLoadError
 from predictor import InvalidImageError, PredictionError, Predictor
@@ -209,6 +210,18 @@ def root():
     return {"status": "running", "message": config.API_TITLE}
 
 
+class ReviewRequest(BaseModel):
+    query: str
+
+
+@app.post("/fact-check")
+def fact_check(body: ReviewRequest, user=Depends(current_user)):
+    query = body.query.strip()
+    if not 3 <= len(query) <= 180:
+        raise HTTPException(400, "Use 3 to 180 characters for the search.")
+    return factcheck.search(query)
+
+
 @app.get("/health", response_model=HealthResponse)
 def health(request: Request):
     loaded = request.app.state.predictor is not None
@@ -270,6 +283,8 @@ async def predict(
     except PredictionError:
         raise HTTPException(500, "Prediction failed. See the server log for details.")
 
+    result["warning_threshold"] = 0.65
+    result["low_confidence"] = result["confidence"] < result["warning_threshold"]
     result["history_saved"] = await run_in_threadpool(
         save_history, user["user_id"], text.strip(), suffix, data, result
     )

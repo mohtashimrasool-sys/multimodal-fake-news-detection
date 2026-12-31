@@ -4,7 +4,7 @@ Classify a headline and its photograph together, inspect the six category scores
 
 **85.56% accuracy** on 900 Fakeddit posts · **85.53% macro F1** · **83.89% accuracy** on a separate balanced test
 
-[Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
+[Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Live checks](#optional-live-checks) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
 
 ## Category mapping
 
@@ -20,6 +20,30 @@ The original Fakeddit classifier reports dataset IDs. The application converts i
 | 5 | Misleading Content | 2 |
 
 The numeric Fakeddit benchmark remains 770/900 with consistent label conversion. On 120 supplemental posts, category-name agreement rose from 55 to 96. On 258 previously reviewed external cases the score increased from 174 to 179. These are development results. Earlier external scores below describe the versions tested at the time.
+
+## Optional live checks
+
+After prediction, edit the public keywords and select **Search Factly**. This sends the first four non-filtered search terms to Factly through the authenticated `POST /fact-check` route. Remove private details before searching. The image and optional source URL stay local. No API key is needed. Inference works without the internet.
+
+The app checks HTTPS and the Factly domain, then lists up to three related articles with the reviewed claim, date, link and explicit rating when available. Compare details before drawing conclusions. A related article may be about a different claim. An empty search or offline message leaves the story unverified.
+
+Paste the original web address into the source field to compare it in your browser with the first 100 unique HTTP(S) links extracted from each review. Fragments are ignored. A citation may dispute the source. The app does not authenticate arbitrary sites or images. Search results are temporary and never change class scores or saved predictions.
+
+**Low confidence** appears when the top reported probability is below 65%. On 750 validation posts this was the first five-point cutoff from 40% that left at least 90% accuracy among unflagged posts (542/594). On the separate 900-post test, 169 predictions triggered the warning, including 80 of 130 errors. Fifty errors were above the warning threshold. These results describe Fakeddit and do not guarantee reliability on new publishers. Use `training/check_confidence.py` with the original training caches to reproduce the check.
+
+### Warning and search tests
+
+| Fakeddit test group | Posts | Correct | Errors |
+|---|---:|---:|---:|
+| Below 65%, warning shown | 169 | 89 | 80 |
+| At least 65%, no warning | 731 | 681 | 50 |
+| All predictions | 900 | 770 | 130 |
+
+Warnings caught **61.54% of errors** (80/130). They also flagged 89 correct predictions. The warning and online checks leave the model outputs unchanged.
+
+The browser test covered a live Factly result, matching and nonmatching source URLs, a simulated timeout, the warning display and a 375-pixel viewport. The API tests cover login requirements, invalid searches and offline behavior. Run `python backend/test_factcheck.py` for isolated search tests and `python backend/smoke_test.py` for the local application checks with installed weights.
+
+Page 2 of each [beginner](docs/guides/Understand_Your_Project.pdf), [technical](docs/guides/Project_Code_and_Technical_Viva.pdf) and [viva](docs/guides/Viva_Guide.pdf) guide explains live checks, privacy and the confidence threshold.
 
 ## Live input checks and readiness
 

@@ -307,3 +307,15 @@ td { color: #cfc7b2; }
  .stat-row strong {grid-row:1;grid-column:2}
 }
 @media print {#wordScores span {border:1px solid #777} #focusMap {width:145px}}
+.review-controls {display:flex; flex-wrap:wrap; gap:10px}
+.review-source {display:grid; gap:6px; margin-top:14px; font-size:.9rem}
+.review-source input {width:100%; box-sizing:border-box}
+.source-status {color:var(--amber)}
+@media print {.review-source {display:none}}
+.review-controls input,.review-source input {flex:1 1 220px; min-width:0; padding:11px; background:#151b24; color:#fff; border:1px solid var(--line); border-radius:9px; font:inherit}
+.review-controls button:disabled {opacity:.65; cursor:wait}
+#reviewList article {border-top:1px solid var(--line); padding:14px 0; line-height:1.5; overflow-wrap:anywhere}
+#reviewList small {color:var(--muted)}
+#reviewList a {display:block; margin:6px 0; color:var(--amber); font-weight:600}
+#reviewList p {margin:6px 0}
+@media print {.review-controls,.review-panel > .input-hint:first-of-type {display:none} #reviewList a {color:black}}

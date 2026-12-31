@@ -61,6 +61,10 @@ def check():
     a = request("/login", body=user)["token"]
     b = request("/signup", 201, body=dict(user,email="second@example.org"))["token"]
     request("/me", token=a)
+    request("/fact-check", 401, body={"query": "two keywords"})
+    request("/fact-check", 400, a, {"query": "  "})
+    with patch("factcheck.download", side_effect=TimeoutError):
+        assert request("/fact-check", 200, a, {"query": "two keywords"})["status"] == "unavailable"
     request("/history", 401)
     request("/analytics",401)
     assert request("/analytics",token=a)["total"] == 0
@@ -74,6 +78,7 @@ def check():
     for text, truncated in [("city park",False),("city "*90,True)]:
         result = request("/predict",200,a,form(text,png))
         assert result["history_saved"] and result["text_truncated"] == truncated
+        assert result["low_confidence"] == (result["confidence"] < result["warning_threshold"])
         probs = result["class_probabilities"]
         assert len(probs)==6 and abs(sum(probs.values())-1)<0.001
         assert max(probs.values())==result["confidence"]==probs[result["class_name"]]
