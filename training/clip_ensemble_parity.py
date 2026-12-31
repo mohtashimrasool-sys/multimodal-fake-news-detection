@@ -1,6 +1,7 @@
 """Compare raw app predictions against the frozen evaluation on each label."""
 from clip_ensemble_features import datasets,Predictor,R,csv
 import torch
+import config
 torch.set_num_threads(2)
 p=Predictor()
 p.load()
@@ -17,7 +18,7 @@ for label in range(6):
     a=p.predict(*args)
     b=p.predict(*args,explain_result=True)
     print(label,a['predicted_class'],row['clip_ensemble'],a['confidence'],row['clip_ensemble_confidence'])
-    assert a['predicted_class']==b['predicted_class']==int(row['clip_ensemble'])
+    assert a['predicted_class']==b['predicted_class']==config.FAKEDDIT_TO_APP[int(row['clip_ensemble'])]
     assert abs(float(row['clip_ensemble_confidence'])-a['confidence'])<.002
     assert a['confidence']==b['confidence'] and b['explanation']['tokens']
     assert b['explanation']['overlay'].startswith('data:image/png;base64,')

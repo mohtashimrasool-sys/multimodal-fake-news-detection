@@ -15,6 +15,7 @@ with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(backup) as z:
 from pathlib import Path
 sys.path.insert(0,'backend')
 from predictor import Predictor
+import config
 root=Path(sys.argv[1])
 pred=Predictor()
 pred.load()
@@ -26,7 +27,7 @@ for label in range(6):
     subset=[r for r in decisions if int(r['label'])==label]
     for j,r in enumerate(rng.sample(subset,4)):
         result=pred.predict(rows[r['id']]['text'],z.read(r['id']),explain_result=j==0)
-        assert result['predicted_class']==int(r['gated_fusion'])
+        assert result['predicted_class']==config.FAKEDDIT_TO_APP[int(r['gated_fusion'])]
         assert abs(result['confidence']-float(r['gated_fusion_score']))<.001
 print('Verified 24 raw inputs from all six classes with 6 explanations.')"""
     subprocess.run([sys.executable,'-B','-c',check,str(Path.cwd())],cwd=tmp,env=env,check=True)

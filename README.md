@@ -6,6 +6,38 @@ Classify a headline and its photograph together, inspect the six category scores
 
 [Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
 
+## Category mapping
+
+The original Fakeddit classifier reports dataset IDs. The application converts its scores to the API order before combining them with news classifiers. Existing history keeps the labels shown at prediction time. Reanalyze earlier items to get the corrected categories.
+
+| Fakeddit ID | Category | API ID |
+|---|---|---|
+| 0 | True | 0 |
+| 1 | Satire/Parody | 1 |
+| 2 | False Connection | 4 |
+| 3 | Imposter Content | 3 |
+| 4 | Manipulated Content | 5 |
+| 5 | Misleading Content | 2 |
+
+The numeric Fakeddit benchmark remains 770/900 with consistent label conversion. On 120 supplemental posts, category-name agreement rose from 55 to 96. On 258 previously reviewed external cases the score increased from 174 to 179. These are development results. Earlier external scores below describe the versions tested at the time.
+
+## Live input checks and readiness
+
+The local app supports a supervised demonstration. **The 85% target on unseen real-world news remains unverified.** This is a classifier for submitted text and images. It does not monitor live events or authenticate a story.
+
+We sent [12 additional examples](docs/input_checks.csv) to the authenticated prediction API on CPU, with two examples per category. All 12 returned six probabilities, saved to isolated history and appeared in analytics. Six matched the provisional reference labels. The measured request times ranged from 0.20 to 0.42 seconds on this laptop after startup, without explanations. This small sample uses familiar publishers, including screenshots of fact-checked claims. It has no independent label review.
+
+| App category | Balanced Fakeddit | Earlier external cases | Additional API cases |
+|---|---:|---:|---:|
+| True | 48/60 | 35/43 | 2/2 |
+| Satire/Parody | 53/60 | 26/43 | 1/2 |
+| Misleading Content | 58/60 | 24/43 | 0/2 |
+| Imposter Content | 49/60 | 34/43 | 2/2 |
+| False Connection | 45/60 | 33/43 | 1/2 |
+| Manipulated Content | 49/60 | 27/43 | 0/2 |
+
+The 258 external items are reused development data. Their corrected score was 69.38%. The 120 supplemental posts reached 80% after the label correction and use community-derived labels. For independent evaluation, reserve new publishers and events, review labels before inference and report per-class results.
+
 ## Current news model
 
 This repository includes an optional news classifier trained on 625 external pairs across all six classes. Two detectors must agree before it blends three kernel classifiers (90%) with the previous prediction (10%). It uses CLIP features, image texture and auxiliary scores. Keep the repository’s two adapter files when extracting the v1.0.0 base weights. Check the health response for `news_revision`. Set `FND_NEWS_REVISION=0` before startup to disable the update.
@@ -75,9 +107,11 @@ flowchart TD
     A -->|"80% · mean scores"| B["Blend six class scores"]
     G -->|"20% · calibrated scores"| B
     C --> E["External classifier and two domain detectors"]
-    B --> F["Compare calibrated scores if both detectors agree"]
+    B --> M["Convert raw IDs to app order"]
+    M --> F["Compare calibrated scores if both detectors agree"]
     E --> F
-    F --> P["Selected six-class probabilities"]
+    F --> N["Optional news revision with two detectors"]
+    N --> P["Selected six-class probabilities"]
     P --> V["Prediction, probabilities and optional explanation"]
     V --> UI
     V --> S["SQLite records and local image files"]
@@ -129,7 +163,7 @@ These manually labeled examples use English paraphrases, publisher images and sc
 
 ### Interpreting the results
 
-- **Class imbalance.** Only four main-test posts have the False Connection label. The balanced test includes 60 examples per class. The ensemble classified 302 of 360 correctly.
+- **Class imbalance.** Only four main-test posts have the Manipulated Content label. The balanced test includes 60 examples per class. The ensemble classified 302 of 360 correctly.
 - **Photo mismatches.** The NewsCLIPpings check treats True as a match and the other five categories as mismatches. The ensemble identified 386 of 500 matches and only 147 of 500 mismatches. Mismatch recall fell from 65.2% to 29.4% despite the gain in overall matching accuracy.
 - **Generalization.** Training accuracy reached 99.99% versus 83.47% on validation, suggesting overfitting. Earlier experiments used these benchmarks, and the original checkpoint's full training history is unknown. Performance on new sources remains uncertain.
 

@@ -206,6 +206,7 @@ class Predictor:
                         with torch.inference_mode():
                             logits = self.model(enc["input_ids"].to(config.DEVICE),
                                                 enc["attention_mask"].to(config.DEVICE), pixels)["logits"]
+                    logits = config.fakeddit_logits_to_app(logits)
             probs = torch.softmax(logits.float() / self.temperature, dim=1)[0].cpu().tolist()
         except Exception as exc:
             logger.exception("Prediction failed")

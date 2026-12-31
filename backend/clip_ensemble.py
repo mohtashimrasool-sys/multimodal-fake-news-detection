@@ -119,6 +119,7 @@ class Ensemble:
             clip=torch.stack([m(t,v) for m in self.models]).mean(0)
             legacy=p.model.fuse(tx.expand(n,-1),im.expand(n,-1)).cpu()
             result=self.weight*clip+(1-self.weight)*legacy/self.scale
+            result=config.fakeddit_logits_to_app(result)
             result=self.adapt(t,v,result,p.temperature)
             if self.revision is not None:
                 from news_revision import refine

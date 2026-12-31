@@ -1,0 +1,13 @@
+provisional_reference,prediction,seconds,source
+True,True,0.42,https://images.nasa.gov/details/KSC-20250924-PH-USF01_0108
+True,True,0.22,https://images.nasa.gov/details/PIA26430
+Satire/Parody,Satire/Parody,0.26,https://www.thebeaverton.com/2020/08/man-whose-campaign-slogan-proposed-violent-fight-for-power-against-people-he-disagrees-with-hopes-to-win-over-moderates/
+Satire/Parody,Misleading Content,0.25,https://www.thebeaverton.com/2020/08/piccolo-knuckles-and-4-other-cartoon-characters-you-didnt-know-are-black/
+Misleading Content,Imposter Content,0.23,https://factly.in/vian-dakhils-interview-is-being-misrepresented-as-an-account-of-israeli-woman-released-by-hamas/
+Misleading Content,Imposter Content,0.25,https://factly.in/ali-fazals-old-tweet-in-support-of-caa-protests-is-being-shared-with-a-misleading-claim/
+Imposter Content,Imposter Content,0.24,https://factly.in/these-screenshots-show-tweets-posted-from-fan-page-accounts-of-sonu-nigam/
+Imposter Content,Imposter Content,0.2,https://factly.in/the-tweet-about-indian-media-by-joe-biden-is-from-a-parody-account/
+False Connection,False Connection,0.24,https://factly.in/old-and-unrelated-images-are-being-attributed-to-the-recent-communal-violence-in-tripura/
+False Connection,Manipulated Content,0.2,https://factly.in/old-photo-of-pm-modi-having-a-vegetarian-dinner-in-uae-is-falsely-shared-as-him-eating-beef/
+Manipulated Content,Imposter Content,0.24,https://factly.in/this-abp-report-featuring-the-opinion-poll-for-the-upcoming-madhya-pradesh-election-is-digitally-morphed/
+Manipulated Content,Imposter Content,0.25,https://factly.in/this-edited-article-title-falsely-shows-that-bihar-cm-used-vulgar-language-while-referring-to-village-heads/

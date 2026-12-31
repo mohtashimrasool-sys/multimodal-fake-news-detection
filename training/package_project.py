@@ -12,6 +12,7 @@ for folder,patterns in {
     'backend/models/clip_ensemble':['*.pt','settings.json','clip/*.json','clip/*.txt','clip/pytorch_model.bin'],
     'training/clip_ensemble':['*.json','*.csv','*.md','cross.pt'],
     'training/gated_fusion':['*.json','*.csv','*.md','heads.pt'],
+    'docs':['*.csv'],
     'docs/screenshots':['*.png'],
     'docs/guides':['*.pdf'],
     'training/external_news':['*.py','*.md','*.csv','*.json'],
@@ -32,6 +33,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile(out) as z:
     env.pop('FND_MODEL',None)
     for f in ('script.js','history.js','auth.js','analytics.js'):
         subprocess.run(['node','--check','frontend/'+f],cwd=tmp,check=True)
+    subprocess.run([sys.executable,'-B','backend/test_label_order.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/test_headline.py'],cwd=tmp,env=env,check=True)
     subprocess.run([sys.executable,'-B','backend/smoke_test.py'],cwd=tmp,env=env,check=True)
     # Check raw image and caption inference parity against feature-cache decisions.
@@ -39,6 +41,7 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile(out) as z:
 from pathlib import Path
 sys.path.insert(0,'backend')
 from predictor import Predictor
+import config
 p=Predictor()
 p.load()
 assert p.variant=='clip_ensemble'
@@ -48,7 +51,7 @@ z=zipfile.ZipFile(d/'fd_images.zip')
 decisions=[r for r in csv.DictReader(open('training/clip_ensemble/predictions.csv')) if r['split']=='combined900']
 for i,r in enumerate(random.Random(42).sample(decisions,16)):
     result=p.predict(rows[r['id']]['text'],z.read(r['id']),explain_result=i<2)
-    assert result['predicted_class']==int(r['clip_ensemble'])
+    assert result['predicted_class']==config.FAKEDDIT_TO_APP[int(r['clip_ensemble'])]
     assert abs(result['confidence']-float(r['clip_ensemble_confidence']))<.001
 print('Verified raw inference for 16 held-out examples')"""
     subprocess.run([sys.executable,'-B','-c',check,str(root)],cwd=tmp,env=env,check=True)

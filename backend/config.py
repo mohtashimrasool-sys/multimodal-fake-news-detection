@@ -33,6 +33,15 @@ CLASS_NAMES: Dict[int, str] = {
 }
 NUM_CLASSES = len(CLASS_NAMES)
 
+# Index by raw Fakeddit ID to get the stable API class ID.
+# External news heads already use API order.
+FAKEDDIT_TO_APP = (0, 1, 4, 3, 5, 2)
+APP_TO_FAKEDDIT = tuple(FAKEDDIT_TO_APP.index(i) for i in range(NUM_CLASSES))
+
+
+def fakeddit_logits_to_app(logits):
+    return logits[:, APP_TO_FAKEDDIT]
+
 # ---- Architecture (must match training) ----
 ARCHITECTURE_NAME = "CLIP cross-attention + DistilBERT/ResNet50" if VARIANT == "clip_ensemble" else "DistilBERT + ResNet50 + Gated Multimodal Fusion"
 TEXT_DIM = 768       # DistilBERT hidden size
