@@ -9,6 +9,7 @@ class RootResponse(BaseModel):
 
 
 class HealthResponse(BaseModel):
+    calibrated_news: bool = False
     news_revision: bool = False
     external_adapter: bool = False
     status: str = Field(examples=["healthy"])

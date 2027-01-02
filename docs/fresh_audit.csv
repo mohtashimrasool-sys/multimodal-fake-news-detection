@@ -1,0 +1,13 @@
+case,reference,prediction,confidence_pct,warning,correct
+1,True,True,96.76,False,True
+2,True,True,94.56,False,True
+3,Satire/Parody,Satire/Parody,97.70,False,True
+4,Satire/Parody,Satire/Parody,93.55,False,True
+5,Misleading Content,Misleading Content,40.14,True,True
+6,Misleading Content,Misleading Content,74.36,False,True
+7,Imposter Content,Imposter Content,94.24,False,True
+8,Imposter Content,Misleading Content,43.33,True,False
+9,False Connection,False Connection,57.90,True,True
+10,False Connection,Manipulated Content,94.97,False,False
+11,Manipulated Content,Manipulated Content,87.99,False,True
+12,Manipulated Content,False Connection,35.04,True,False

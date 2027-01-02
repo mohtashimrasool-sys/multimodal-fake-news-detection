@@ -1,4 +1,5 @@
 import logging
+from PIL import Image
 import re
 import sqlite3
 import uuid
@@ -201,7 +202,15 @@ def history_image(news_id: int, user=Depends(current_user)):
         raise HTTPException(404, "Analysis image not found.")
     if not image_path.is_file():
         raise HTTPException(404, "Analysis image not found.")
-    return FileResponse(image_path, headers={"Cache-Control": "private, no-store"})
+    # Older records may have an extension that differs from the decoded upload.
+    try:
+        with Image.open(image_path) as stored:
+            mime = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(stored.format)
+    except (OSError, ValueError, Image.DecompressionBombError):
+        mime = None
+    if not mime:
+        raise HTTPException(404, "Analysis image unavailable.")
+    return FileResponse(image_path, media_type=mime, headers={"Cache-Control": "private, no-store"})
 
 
 # ---------------------------------------------------------------- public info
@@ -211,6 +220,7 @@ def root():
 
 
 class ReviewRequest(BaseModel):
+    source: str = "factly"
     query: str
 
 
@@ -219,7 +229,9 @@ def fact_check(body: ReviewRequest, user=Depends(current_user)):
     query = body.query.strip()
     if not 3 <= len(query) <= 180:
         raise HTTPException(400, "Use 3 to 180 characters for the search.")
-    return factcheck.search(query)
+    if body.source not in factcheck.OPTIONS:
+        raise HTTPException(400, "Unknown fact-check publisher.")
+    return factcheck.search(query, body.source)
 
 
 @app.get("/health", response_model=HealthResponse)
@@ -228,6 +240,7 @@ def health(request: Request):
     return {
         "status": "healthy" if loaded else "unhealthy",
         "model_loaded": loaded,
+        "calibrated_news": loaded and getattr(getattr(request.app.state.predictor, "ensemble", None), "calibrated", None) is not None,
         "news_revision": loaded and getattr(getattr(request.app.state.predictor, "ensemble", None), "revision", None) is not None,
         "external_adapter": loaded and getattr(getattr(request.app.state.predictor, "ensemble", None), "adapter", None) is not None,
         "variant": request.app.state.predictor.variant if loaded else None,

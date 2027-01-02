@@ -312,7 +312,8 @@ td { color: #cfc7b2; }
 .review-source input {width:100%; box-sizing:border-box}
 .source-status {color:var(--amber)}
 @media print {.review-source {display:none}}
-.review-controls input,.review-source input {flex:1 1 220px; min-width:0; padding:11px; background:#151b24; color:#fff; border:1px solid var(--line); border-radius:9px; font:inherit}
+#reviewSource {width:100%; box-sizing:border-box; margin-bottom:12px}
+.review-controls input,.review-source input,#reviewSource {flex:1 1 220px; min-width:0; padding:11px; background:#151b24; color:#fff; border:1px solid var(--line); border-radius:9px; font:inherit}
 .review-controls button:disabled {opacity:.65; cursor:wait}
 #reviewList article {border-top:1px solid var(--line); padding:14px 0; line-height:1.5; overflow-wrap:anywhere}
 #reviewList small {color:var(--muted)}

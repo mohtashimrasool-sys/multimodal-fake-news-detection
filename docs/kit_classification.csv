@@ -1,0 +1,61 @@
+file,headline,reference,prediction,confidence
+images/01.jpeg,ETV Bharat reports Valmiki community denied entry to Supreme Court,Imposter Content,Imposter Content,0.6404
+images/02.jpeg,Two brothers from the same family died serving in the Indian Army,Misleading Content,False Connection,0.8466
+images/03.jpeg,Rahul Gandhi meets Zakir Naik in Malaysia,Manipulated Content,Manipulated Content,0.3967
+images/04.jpeg,Meet the woman who wears two wristwatches at once,Satire/Parody,Misleading Content,0.5563
+images/05.jpeg,Photo shows Rajiv Gandhi and Sonia Gandhi at their wedding ceremony,False Connection,Manipulated Content,0.7135
+images/06.jpeg,NASA's Psyche spacecraft photographs Earth and Moon,True,True,0.8892
+images/07.jpeg,Crew-8 rocket rolls out before launch,True,True,0.9972
+images/08.jpeg,Mahabharat actor Praveen Kumar Sobti has just died at 74,Misleading Content,Manipulated Content,0.3875
+images/09.jpeg,Canadian fans will decide whether the 4 Nations hockey tournament was a good idea based on who wins,Satire/Parody,Imposter Content,0.3965
+images/10.jpeg,Dev Bhoomi Uttarakhand University promises 50 internal marks for attending Modi's event,Imposter Content,Imposter Content,0.8627
+images/11.jpeg,Floods submerge roads in Tamil Nadu,False Connection,False Connection,0.8164
+images/12.jpeg,Chinook helicopter carries an excavator to flood-hit Dharali in Uttarakhand,Manipulated Content,False Connection,0.902
+images/13.jpeg,Canadians rush to buy smuggled handguns ahead of US tariffs,Satire/Parody,Satire/Parody,0.826
+images/14.jpeg,Former Delhi police chief Bassi issues warning about beggars,Imposter Content,Imposter Content,0.9403
+images/15.jpeg,Israeli athletes form a message at the Paris Olympics,False Connection,Misleading Content,0.4758
+images/16.jpeg,SpaceX Dragon lifts off on Crew-9 mission,True,True,0.9937
+images/17.jpeg,Kerala protesters opposed appointment of officer because of his Hindu name,Misleading Content,False Connection,0.5218
+images/18.jpeg,Rahul Gandhi booked a flight to Bangkok after elections,Manipulated Content,Imposter Content,0.4823
+images/19.jpeg,Mother considers avoiding conversation forever instead of apologizing,Satire/Parody,Satire/Parody,0.9939
+images/20.jpeg,Muslim Doctors Association holds event in India,False Connection,False Connection,0.4874
+images/21.jpeg,Income tax filing deadline extended to August 31,Misleading Content,Imposter Content,0.9706
+images/22.jpeg,Firefly rocket launches with eight CubeSats,True,True,0.9968
+images/23.jpeg,Finance Ministry issues Gazette notification approving a five-day workweek for banks,Imposter Content,Imposter Content,0.9207
+images/24.jpeg,Stunning moon rises over Kailash Mansarovar,Manipulated Content,Manipulated Content,0.481
+images/25.jpeg,Virat Kohli signs a Pakistan cricket jersey in Perth,Manipulated Content,Manipulated Content,0.9798
+images/26.jpeg,India outperformed current economic growth across every measure under Singh,Misleading Content,Misleading Content,0.9475
+images/27.jpeg,Satellite photograph shows India glowing on Diwali night in 2025,False Connection,False Connection,0.3732
+images/28.jpeg,NASA airborne sensor supplies wildfire maps to firefighters,True,True,0.9014
+images/29.jpeg,Washington Post reports Pannun staged his own attack,Imposter Content,Misleading Content,0.4675
+images/30.jpeg,Trudeau staying until a more deserving Trudeau comes along,Satire/Parody,Satire/Parody,0.6159
+images/31.jpeg,These refugees were stranded at sea after Saudi Arabia denied them entry,False Connection,Misleading Content,0.4079
+images/32.jpeg,Artemis II astronauts rehearse launch day procedures,True,True,0.9589
+images/33.jpeg,Trudeau reduces immigration to limit competition for his next job,Satire/Parody,Satire/Parody,0.8938
+images/34.jpeg,UGC issues notice ordering all universities to conduct exams offline,Imposter Content,Imposter Content,0.96
+images/35.jpeg,Tata launches new Nano with modern features,Manipulated Content,Manipulated Content,0.3788
+images/36.jpeg,New profile reveals Yogi Adityanath's academic achievements and simple lifestyle,Misleading Content,Misleading Content,0.6915
+images/37.jpeg,Italy recorded no births for three consecutive months,Misleading Content,Misleading Content,0.4686
+images/38.jpeg,Uddhav Thackeray bows before Rahul Gandhi,Manipulated Content,Manipulated Content,0.6479
+images/39.jpeg,Canada's economy rebounds as Heated Rivalry becomes its biggest export,Satire/Parody,True,0.8394
+images/40.jpeg,A red and green aurora lights up the horizon above Earth,True,True,0.8192
+images/41.jpeg,ABP News reports Amit Shah threatened Bihar voters,Imposter Content,Imposter Content,0.4632
+images/42.jpeg,Photo shows Hezbollah attack on an Israeli helicopter,False Connection,False Connection,0.8273
+images/43.jpeg,Church festival introduces Christian AC/DC tribute band AD/BC,Satire/Parody,Satire/Parody,0.7091
+images/44.jpeg,India's income tax officials can read everyone's emails and social media from April 2026,Misleading Content,Misleading Content,0.8171
+images/45.jpeg,Crew-10 astronauts return to Earth after Pacific splashdown off San Diego,True,True,0.8651
+images/46.jpeg,India TV predicts AAP victory in Gujarat,Imposter Content,Imposter Content,0.5073
+images/47.jpeg,Flood victims escape on a raft during the 2025 Punjab and Haryana floods,False Connection,False Connection,0.773
+images/48.jpeg,Photo shows Colonel Sofiya Qureshi posing with cricketer Vaibhav Suryavanshi,Manipulated Content,Manipulated Content,0.8539
+images/49.jpeg,Men pray in floodwaters during Bangladesh floods in 2024,False Connection,False Connection,0.9171
+images/50.jpeg,NASA rescue team practices emergency procedures for Artemis II,True,True,0.9835
+images/51.jpeg,Photo identifies employees of Tamil Nadu ghee supplier,Manipulated Content,False Connection,0.6152
+images/52.jpeg,Mark Carney is still answering a reporter's question six weeks later,Satire/Parody,Misleading Content,0.4263
+images/53.jpeg,India passes law giving workers the right to disconnect after hours,Misleading Content,Misleading Content,0.9016
+images/54.jpeg,NDTV quotes Amit Shah saying social media workers survive on government grain rations,Imposter Content,Imposter Content,0.9012
+images/55.jpeg,Shrinkflation leaves Halloween chip packets filled with air,Satire/Parody,Satire/Parody,0.7819
+images/56.jpeg,December 13 Lok Adalat offers nationwide discounts on outstanding traffic fines,Misleading Content,Misleading Content,0.6078
+images/57.jpeg,Student photographed at a college competition in Kerala,False Connection,False Connection,0.7392
+images/58.jpeg,Wildfire smoke spreads a haze across North America,True,False Connection,0.3011
+images/59.jpeg,Amul billboard mocks the Gandhi family,Manipulated Content,Manipulated Content,0.9991
+images/60.jpeg,Modi tweets that India will not ban Telegram,Imposter Content,Imposter Content,0.9422

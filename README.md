@@ -4,7 +4,62 @@ Classify a headline and its photograph together, inspect the six category scores
 
 **85.56% accuracy** on 900 Fakeddit posts · **85.53% macro F1** · **83.89% accuracy** on a separate balanced test
 
-[Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Live checks](#optional-live-checks) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
+[Download model weights (766 MB)](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.0.0/fnd-weights-v1.0.0.zip) · [Live checks](#search-published-sources) · [Features](#features) · [Architecture](#architecture) · [Model performance](#model-performance) · [Installation](#installation) · [Screenshots](#screenshots) · [Evaluation](#evaluation-and-training)
+
+## Latest evaluation and system audit
+
+The calibrated model matched **9 of 12 reference labels (75%)** on two new headline and image pairs per category. We fixed the inputs and labels before prediction and kept all three errors. The [per-case results](docs/fresh_audit.csv) include confidence and warning status. The demonstration images and headlines remain outside this repository.
+
+| Reference class | Correct | Error |
+|---|---:|---|
+| True | 2/2 | None |
+| Satire/Parody | 2/2 | None |
+| Misleading Content | 2/2 | None |
+| Imposter Content | 1/2 | Case 08 predicted Misleading Content at 43.33% |
+| False Connection | 1/2 | Case 10 predicted Manipulated Content at 94.97% |
+| Manipulated Content | 1/2 | Case 12 predicted False Connection at 35.04% |
+
+Four scores fell below 65%, including two errors. The model got seven of the eight higher-confidence predictions right. Case 10 shows why checking the date and original context still matters, even at high confidence.
+
+We checked 10,754 local records, 11,953 image hashes and 12,920 cached feature rows for overlap. Candidates with image similarity above 0.94 or text similarity above 0.96 were excluded. The checks cannot establish what the pretrained encoders saw. The publishers were familiar to the model. We derived the labels from NASA, The Beaverton, Factly and Soch Fact Check without independent six-class review. One prediction changes this sample's score by 8.33 percentage points. The 85% goal on independent real-world news remains open.
+
+### System checks and fixes
+
+- All 19 unit tests passed. The isolated API recorded all 12 predictions in history and analytics. Smoke tests exercised authentication, account isolation, invalid uploads, explanations, warnings and deletion.
+- History now reads the image format from the stored file. A regression test confirmed that PNG data uploaded with a JPG filename returns `image/png`.
+- Browser checks covered prediction, source comparison, a 375-pixel review panel and warnings. The corrected outage test simulates both a publisher timeout and an empty local lookup. One live query returned eight related links with no reported outages. We did not grade their relevance.
+- The verified package replayed 16 held-out cases. The **85.56%** benchmark comes from the earlier full 900-post replay. This audit changed no model weights. It did not cover a laptop reboot, load testing or a comprehensive security assessment.
+
+From the repository root, run the following with the project environment active. The optional browser test requires Playwright and Chrome and can query public publishers.
+
+```sh
+python -m unittest discover -s backend -p "test_*.py"
+python backend/smoke_test.py
+python training/check_browser.py
+```
+
+## Calibrated news classifier
+
+The repository includes [calibrated_news.pt](backend/models/clip_ensemble/calibrated_news.pt). Check `/health` for `calibrated_news=true`. Set FND_CALIBRATED_NEWS=0 before startup to use the previous classifier. The original model files are unchanged. Older evaluation sections below describe the earlier models.
+
+A domain score controls interpolation with three linear classifiers trained on 1,032 frozen CLIP text and image feature pairs. Training used dropout, mixup, label smoothing, grouped five-fold validation, early stopping and temperature scaling. We used 102 earlier examples for tuning and excluded them from external totals.
+
+| Evaluation | Earlier | Updated |
+|---|---:|---:|
+| Fakeddit replay | 770/900 | 770/900 |
+| Balanced | 302/360 | 302/360 |
+| New publisher examples | 48/77 | 55/77 |
+| External including those 77 and earlier tests | 186/303 | 211/303 |
+| Manual kit | 44/60 | 42/60 |
+| Binary NewsCLIPpings | 533/1000 | 531/1000 |
+
+The 77 new pairs came from Soch Fact Check, Factly, The Beaverton and NASA. Six-way labels were derived from publisher evidence and captions without independent six-way review. Familiar publishers, image selection and small samples limit generalization. The 85% real-world goal remains open.
+
+On these 77 pairs, mistakes at confidence of at least 65% fell from 14 of 54 to 11 of 50. Warnings increased from 23 to 27. Ten-bin expected calibration error fell from 13.33 to 8.74 percentage points. On the updated 900 replay, 169 warnings included 79 errors.
+
+On 625 shared examples, training accuracy fell from 98.24% to 94.56% and grouped validation fell from 84.00% to 80.64%. The gap narrowed only slightly. Overfitting remains a concern and stronger regularization may have reduced learning on some classes.
+
+In the audit CSVs current means earlier and candidate means updated. The new split is the 77 examples, previous is tuning, fresh is the older 76, documents is 66, kit is 60 and additional is 24. Training scripts require the local training caches, original images and routing helpers. Run historical comparisons with FND_CALIBRATED_NEWS=0.
 
 ## Category mapping
 
@@ -21,29 +76,54 @@ The original Fakeddit classifier reports dataset IDs. The application converts i
 
 The numeric Fakeddit benchmark remains 770/900 with consistent label conversion. On 120 supplemental posts, category-name agreement rose from 55 to 96. On 258 previously reviewed external cases the score increased from 174 to 179. These are development results. Earlier external scores below describe the versions tested at the time.
 
-## Optional live checks
+## Search published sources
 
-After prediction, edit the public keywords and select **Search Factly**. This sends the first four non-filtered search terms to Factly through the authenticated `POST /fact-check` route. Remove private details before searching. The image and optional source URL stay local. No API key is needed. Inference works without the internet.
+After analysis, review the suggested headline, remove private details and click **Search sources**. **All sources** combines the following results, or you can select one publisher.
 
-The app checks HTTPS and the Factly domain, then lists up to three related articles with the reviewed claim, date, link and explicit rating when available. Compare details before drawing conclusions. A related article may be about a different claim. An empty search or offline message leaves the story unverified.
+- Live reviews from [Soch Fact Check](https://www.sochfactcheck.com/), [Factly](https://factly.in/), [FactCheck.org](https://www.factcheck.org/) and [Science Feedback](https://science.feedback.org/).
+- A local index of article URLs from Soch Fact Check, Factly, [NASA](https://www.nasa.gov/), [NASA Science](https://science.nasa.gov/) and [The Beaverton](https://www.thebeaverton.com/). NASA is a primary source. The Beaverton publishes satire. Indexed titles are inferred from URLs. Open the original article to check its meaning.
+- [NASA Images](https://images.nasa.gov/) metadata for space-related searches when NASA or all sources are selected.
+
+The authenticated `POST /fact-check` endpoint selects up to four public keywords using word frequency and capitalization. Only those terms go to live sources on search. The image and optional URL stay local. No API key is required. The local index uses word stems, spelling variants, phrase matches and numbers. Results are deduplicated by URL and ranked together, with up to eight links shown. An outage can reduce coverage. Rebuild the URL snapshot with `python training/build_source_index.py` when online.
+
+Compare the date, location, subject and image yourself. Finding the source of a claim does not establish whether the claim is true. Missing results leave it unverified. Coverage varies by country and language. No automatic translation is performed.
+
+### Source retrieval evaluation
+
+The search gets only the headline or claim. The reference URL is used for scoring after retrieval. Rank 0 means the expected article was absent. The original and updated searches return at most eight results for all sources combined.
+
+| Input | First result | First three | First eight |
+|---|---:|---:|---:|
+| Original search on 60 unedited kit headlines | 20/60 | 20/60 | 20/60 |
+| [Updated search, same 60](docs/search_results.csv) | 46/60 | 51/60 | 53/60 |
+| [Additional Factly pairs](docs/additional_news_checks.csv) | 17/24 | 19/24 | 19/24 |
+| [Recent Soch claims](docs/pakistan_search.csv) | 17/20 | 19/20 | 19/20 |
+
+The 60-case result is 88.33% with URL normalization, including one Beaverton www alias. Literal URL matches were 52/60 (86.67%). The original search had partial outages on 27 queries and the updated search on 36. The local index contains 158,836 public article URLs. The kit guided development, and its sources include satire and primary materials. Soch queries used up to 180 characters of the publisher's own claim text. The Soch index was added after observing live outages. These are retrieval checks on known sources. They do not measure automated truth verification or general performance on new publishers.
+
+Run `python training/evaluate_search.py` to repeat the live kit search. Save the existing results first because the script replaces the CSV. The original baseline requires the local pre-change run log. Availability and rankings can change.
+
+### Classification checked separately
+
+Before calibration, the six-class model reproduced all 900 prior predictions (770 correct, 85.56%). It matched 44/60 [kit labels](docs/kit_classification.csv) and 14/24 additional Factly labels. Both sets were used previously. For [four recent Soch examples](docs/pakistan_image_checks.csv), the input was the claim plus the first embedded article image. One prediction matched the provisional category. These four examples cover only impersonation and manipulation. The article image may include reporting context, and the six-class labels have no independent review. No universal live-news accuracy is established.
 
 Paste the original web address into the source field to compare it in your browser with the first 100 unique HTTP(S) links extracted from each review. Fragments are ignored. A citation may dispute the source. The app does not authenticate arbitrary sites or images. Search results are temporary and never change class scores or saved predictions.
 
-**Low confidence** appears when the top reported probability is below 65%. On 750 validation posts this was the first five-point cutoff from 40% that left at least 90% accuracy among unflagged posts (542/594). On the separate 900-post test, 169 predictions triggered the warning, including 80 of 130 errors. Fifty errors were above the warning threshold. These results describe Fakeddit and do not guarantee reliability on new publishers. Use `training/check_confidence.py` with the original training caches to reproduce the check.
+**Low confidence** appears when the top reported probability is below 65%. On 750 validation posts this was the first five-point cutoff from 40% that left at least 90% accuracy among unflagged posts (542/594). On the separate 900-post test, 169 predictions triggered the warning, including 79 of 130 errors on the calibrated replay. The other 51 errors scored at least 65%. These results describe Fakeddit and do not guarantee reliability on new publishers. Use `training/check_confidence.py` with the original training caches to reproduce the check.
 
 ### Warning and search tests
 
 | Fakeddit test group | Posts | Correct | Errors |
 |---|---:|---:|---:|
-| Below 65%, warning shown | 169 | 89 | 80 |
-| At least 65%, no warning | 731 | 681 | 50 |
+| Below 65%, warning shown | 169 | 90 | 79 |
+| At least 65%, no warning | 731 | 680 | 51 |
 | All predictions | 900 | 770 | 130 |
 
-Warnings caught **61.54% of errors** (80/130). They also flagged 89 correct predictions. The warning and online checks leave the model outputs unchanged.
+Warnings caught **60.77% of errors** (79/130). They also flagged 90 correct predictions. The warning and online checks leave the model outputs unchanged.
 
 The browser test covered a live Factly result, matching and nonmatching source URLs, a simulated timeout, the warning display and a 375-pixel viewport. The API tests cover login requirements, invalid searches and offline behavior. Run `python backend/test_factcheck.py` for isolated search tests and `python backend/smoke_test.py` for the local application checks with installed weights.
 
-Page 2 of each [beginner](docs/guides/Understand_Your_Project.pdf), [technical](docs/guides/Project_Code_and_Technical_Viva.pdf) and [viva](docs/guides/Viva_Guide.pdf) guide explains live checks, privacy and the confidence threshold.
+Pages 1–2 of each [beginner](docs/guides/Understand_Your_Project.pdf), [technical](docs/guides/Project_Code_and_Technical_Viva.pdf) and [viva](docs/guides/Viva_Guide.pdf) guide cover the latest sample, fixes and confidence warnings.
 
 ## Live input checks and readiness
 
@@ -62,7 +142,13 @@ We sent [12 additional examples](docs/input_checks.csv) to the authenticated pre
 
 The 258 external items are reused development data. Their corrected score was 69.38%. The 120 supplemental posts reached 80% after the label correction and use community-derived labels. For independent evaluation, reserve new publishers and events, review labels before inference and report per-class results.
 
-## Current news model
+## Optional regularized classifier
+
+The default classifier stays active unless you set `FND_NEWS_REVISION=regularized` before startup. The local complete package contains the additional `backend/models/clip_ensemble/regularized.pt` weights. Clear the variable and restart to return to the default.
+
+The experimental classifier trained on 913 pairs. It scored 53/78 on fresh examples compared with 52/78 for the default. Earlier external tests changed from 34 to 35 correct on 48 pairs and 206 to 209 on 306 pairs. These small gains do not establish 85% accuracy on unfamiliar claims. Both configurations kept 770/900 on the Fakeddit benchmark.
+
+## Earlier news model
 
 This repository includes an optional news classifier trained on 625 external pairs across all six classes. Two detectors must agree before it blends three kernel classifiers (90%) with the previous prediction (10%). It uses CLIP features, image texture and auxiliary scores. Keep the repository’s two adapter files when extracting the v1.0.0 base weights. Check the health response for `news_revision`. Set `FND_NEWS_REVISION=0` before startup to disable the update.
 
@@ -105,7 +191,7 @@ python training/check_claim.py "Headline to check" image.jpg
 | [Viva Guide](docs/guides/Viva_Guide.pdf) | Practice committee questions and explain the test results and limitations. |
 | [Code and Technical Viva](docs/guides/Project_Code_and_Technical_Viva.pdf) | Trace the code, tensor dimensions and training pipeline. |
 
-Start with **C01–C03** for the current decision rule, external results and viva questions. Use bookmarks A1–A6 for the evaluation and training records and B01–B10 for beginner lessons and worked calculations. The original walkthrough references v1.0.0. The current code includes the headline update described below.
+Start with **pages 1–2** for the latest results and system audit. C01–C03 document the earlier model. Use bookmarks A1–A6 for the evaluation and training records and B01–B10 for beginner lessons and worked calculations. The original walkthrough references v1.0.0. The current code includes the headline update described below.
 
 The CLIP ensemble skips marked opening labels such as `Breaking:` while preserving phrases like `Breaking the record`. History retains the submitted text. On 750 paired inputs, adding a label changed 109 predictions before the fix and zero afterward. None of the original benchmark inputs triggered the rule. [See the headline audit](training/clip_ensemble/headline_audit.json).
 
@@ -162,7 +248,7 @@ Each column compares the same examples across models. The first two columns meas
 | Previous deployed model | 76.89% | 72.50% | 49.00% |
 | Gated fusion | 78.33% | 77.22% | 49.50% |
 | CLIP branch alone | 83.67% | 82.22% | 53.30% |
-| **Current ensemble** | **85.56%** | **83.89%** | **53.30%** |
+| **Current ensemble** | **85.56%** | **83.89%** | **53.10%** |
 
 The ensemble classified **770 of 900** posts correctly, compared with **692** for the previous deployed model. That is 78 additional correct predictions, a gain of **8.67 percentage points**.
 
@@ -236,7 +322,7 @@ The ZIP includes the [OpenAI CLIP license notice](https://github.com/openai/CLIP
 | `backend/models/clip_ensemble/heads.pt` | Fine-tuned gated classifier |
 | `backend/models/clip_ensemble/cross.pt` | Three cross-attention classifiers |
 
-The v1.1.0 source includes [external_adapter.pt](backend/models/clip_ensemble/external_adapter.pt). Existing installations should update the source and keep the four original weights. The two adapters load independently. [Download the adapter separately](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.1.0/external_adapter.pt) into `backend/models/clip_ensemble/` if needed. Restart and check that `external_adapter` is `true` in `/health`.
+The v1.1.0 source includes [external_adapter.pt](backend/models/clip_ensemble/external_adapter.pt). Existing installations should update the source and keep the four original weights. The calibrated classifier requires the external adapter and default news revision. [Download the adapter separately](https://github.com/mohtashimrasool-sys/multimodal-fake-news-detection/releases/download/v1.1.0/external_adapter.pt) into `backend/models/clip_ensemble/` if needed. Restart and check that `external_adapter` is `true` in `/health`.
 
 The four files total about 989 MB. The application checks their hashes at startup. A generic CLIP checkpoint alone cannot replace the trained classifiers.
 
@@ -253,7 +339,7 @@ The launcher creates a virtual environment when needed, installs missing depende
 | Local address | What to check |
 |---|---|
 | [Application](http://127.0.0.1:8000/app/) | Create an account, sign in and submit a headline with an image. |
-| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` `num_classes` is `6` and both `external_adapter` and `news_revision` are `true`. |
+| [Health check](http://127.0.0.1:8000/health) | Confirm `model_loaded` is `true`, `variant` is `clip_ensemble` `num_classes` is `6` and `external_adapter`, `news_revision` and `calibrated_news` are `true`. |
 | [API documentation](http://127.0.0.1:8000/docs) | Explore the available endpoints and request formats. |
 
 Stop the server with **Ctrl+C** in its terminal. If the model fails to load, inspect the health response's `detail` field and check the four paths above.

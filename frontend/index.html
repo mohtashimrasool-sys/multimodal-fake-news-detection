@@ -112,10 +112,21 @@
 
       <section class="card probs-card review-panel" aria-labelledby="reviewHeading">
         <h3 id="reviewHeading">Check published sources</h3>
-        <p class="input-hint">Search Factly for related fact checks. Use two to four keywords, such as a place and a name. Only the first four significant words go to Factly when you search. Your image stays local.</p>
+        <p class="input-hint">Use the headline or edit it to remove private details. Search checks the local article index and sends up to four automatically selected words to selected live publishers. Your image and optional URL stay local.</p>
+        <label class="review-source" for="reviewSource">Source
+          <select id="reviewSource">
+            <option value="all">All sources</option>
+            <option value="soch">Pakistan · Soch Fact Check</option>
+            <option value="factly">India · Factly</option>
+            <option value="factcheck">US · FactCheck.org</option>
+            <option value="science">Global science · Science Feedback</option>
+            <option value="nasa">NASA · articles and images</option>
+            <option value="satire">The Beaverton · satire index</option>
+          </select>
+        </label>
         <div class="review-controls">
           <input id="reviewQuery" type="text" maxlength="180" aria-label="Public search keywords" autocomplete="off">
-          <button type="button" class="btn-secondary" id="reviewButton">Search Factly</button>
+          <button type="button" class="btn-secondary" id="reviewButton">Search sources</button>
         </div>
         <label class="review-source" for="sourceLink">Original source URL (optional)
           <input id="sourceLink" type="url" maxlength="2048" placeholder="https://…" autocomplete="off">
@@ -195,6 +206,6 @@
   </footer>
 
   <script src="auth.js"></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=source-index"></script>
 </body>
 </html>

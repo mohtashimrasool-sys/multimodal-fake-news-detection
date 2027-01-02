@@ -6,7 +6,7 @@ out=Path('releases/FakeNewsDetection_Complete.staging.zip')
 target=Path('releases/FakeNewsDetection_Complete.zip')
 files=[Path(n) for n in ('.gitignore','README.md','Start_Project.bat','training/Retrain_FND.ipynb','training/newsclip_predictions.csv')]
 for folder,patterns in {
-    'backend':['*.py','*.txt','README.md'],
+    'backend':['publisher_urls.gz','*.py','*.txt','README.md'],
     'backend/models/final_fyp_model':['*.json','gated_best.pt','tokenizer/*.json'],
     'backend/models/expanded':['heads.pt','settings.json'],
     'backend/models/clip_ensemble':['*.pt','settings.json','clip/*.json','clip/*.txt','clip/pytorch_model.bin'],
@@ -31,6 +31,8 @@ with tempfile.TemporaryDirectory() as tmp,zipfile.ZipFile(out) as z:
     z.extractall(tmp)
     env=dict(os.environ, HF_HUB_OFFLINE='1', OMP_NUM_THREADS='2')
     env.pop('FND_MODEL',None)
+    env.update(FND_CALIBRATED_NEWS='1', FND_NEWS_REVISION='1', FND_REQUIRE_CALIBRATION='1')
+    subprocess.run([sys.executable,'-B','backend/test_calibrated_news.py'],cwd=tmp,env=env,check=True)
     for f in ('script.js','history.js','auth.js','analytics.js'):
         subprocess.run(['node','--check','frontend/'+f],cwd=tmp,check=True)
     subprocess.run([sys.executable,'-B','backend/test_factcheck.py'],cwd=tmp,env=env,check=True)

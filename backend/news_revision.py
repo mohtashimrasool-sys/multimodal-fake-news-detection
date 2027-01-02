@@ -6,7 +6,11 @@ import torch
 
 
 def load_revision(path):
-    if hashlib.sha256(path.read_bytes()).hexdigest() != "5b04a610dab01f64d45e3f6068a7b7b01d14dff178470c3ddc01b755bfd412ea":
+    expected = {
+        "news_revision.pt": "5b04a610dab01f64d45e3f6068a7b7b01d14dff178470c3ddc01b755bfd412ea",
+        "regularized.pt": "8fd071f40067e512bc00f1fe69667c5783c5f56a886f2ab992981f0722c6a491",
+    }
+    if hashlib.sha256(path.read_bytes()).hexdigest() != expected.get(path.name):
         raise ValueError("News revision weights failed verification")
     return torch.load(path, map_location="cpu", weights_only=True)
 

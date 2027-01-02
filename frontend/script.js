@@ -351,6 +351,18 @@ function resetReviews(text) {
   reviewButton.disabled = false;
 }
 
+const reviewSource = document.getElementById("reviewSource");
+const publisherNames = new Map([
+  ["www.sochfactcheck.com", "Soch Fact Check"],
+  ["images.nasa.gov", "NASA Images"],
+  ["www.nasa.gov", "NASA"],
+  ["science.nasa.gov", "NASA Science"],
+  ["www.thebeaverton.com", "The Beaverton"],
+  ["factly.in", "Factly"],
+  ["www.factcheck.org", "FactCheck.org"],
+  ["science.feedback.org", "Science Feedback"]
+]);
+reviewSource.addEventListener("change", () => resetReviews(reviewQuery.value));
 reviewQuery.addEventListener("input", () => resetReviews(reviewQuery.value));
 reviewQuery.addEventListener("keydown", event => {
   if (event.key === "Enter") {
@@ -376,6 +388,7 @@ function checkSourceLinks() {
   const url = normalizedLink(raw);
   for (const article of reviewList.children) {
     const line = article.querySelector(".source-status");
+    if (!citationLinks.has(article)) continue;
     line.textContent = !raw ? "" : !url ? "Enter a valid HTTP or HTTPS link."
       : citationLinks.get(article).includes(url)
         ? "This review links to the supplied URL. Read the context before trusting it."
@@ -386,7 +399,8 @@ sourceLink.addEventListener("input", checkSourceLinks);
 
 function showReview(item) {
   const url = new URL(item.url);
-  if (url.origin !== "https://factly.in" || url.username || url.password) return;
+  const publisher = publisherNames.get(url.hostname);
+  if (!publisher || url.origin !== "https://" + item.publisher || url.username || url.password) return;
   const article = document.createElement("article");
   const link = document.createElement("a");
   link.href = url.href;
@@ -394,19 +408,21 @@ function showReview(item) {
   link.rel = "noopener noreferrer";
   link.textContent = item.title;
   const meta = document.createElement("small");
-  meta.textContent = "Factly · " + item.published + " · Publisher domain checked";
+  meta.textContent = publisher + " · " + url.hostname + " · " + (item.kind || item.published);
   const claim = document.createElement("p");
-  claim.textContent = "Claim reviewed by Factly — " + item.claim;
+  claim.textContent = item.kind ? "Indexed URL · Title inferred from the link. Open the original for context. Citations unavailable."
+    : item.claim ? "Claim reviewed by " + publisher + " — " + item.claim
+    : "Article summary — " + (item.summary || "Open the article for details.");
   article.append(meta, link, claim);
   if (item.rating) {
     const verdict = document.createElement("strong");
-    verdict.textContent = "Factly’s rating for that claim — " + item.rating;
+    verdict.textContent = publisher + "’s rating for that claim — " + item.rating;
     article.append(verdict);
   }
   const status = document.createElement("p");
   status.className = "source-status";
   article.append(status);
-  citationLinks.set(article, (item.citations || []).map(normalizedLink));
+  if (!item.kind && item.publisher !== "images.nasa.gov") citationLinks.set(article, (item.citations || []).map(normalizedLink));
   reviewList.append(article);
   checkSourceLinks();
 }
@@ -420,14 +436,14 @@ reviewButton.addEventListener("click", async () => {
     return;
   }
   reviewButton.disabled = true;
-  reviewStatus.textContent = "Searching published fact checks…";
+  reviewStatus.textContent = "Searching published sources…";
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 12000);
+  const timer = setTimeout(() => controller.abort(), 20000);
   try {
     const response = await fetch(window.FND.api + "/fact-check", {
       method: "POST", signal: controller.signal,
       headers: {"Content-Type": "application/json", Authorization: "Bearer " + window.FND.token()},
-      body: JSON.stringify({query})
+      body: JSON.stringify({query, source: reviewSource.value})
     });
     if (run !== reviewRun) return;
     if (response.status === 401) return window.FND.logout();
@@ -437,9 +453,11 @@ reviewButton.addEventListener("click", async () => {
     if (data.status === "unavailable") throw new Error();
     for (const item of data.reviews) showReview(item);
     reviewStatus.textContent = reviewList.childElementCount
-      ? "Related reviews only. Compare the people, date, place and photo. A match does not verify your submission."
+      ? "Compare the people, date, place and photo. A related source does not verify your claim."
       : data.status === "need_terms" ? "Enter at least two specific keywords."
-      : "No matching Factly review found. Try different keywords. The claim remains unverified.";
+      : "No matching source found. Try different keywords. The claim remains unverified.";
+    if (data.keywords?.length) reviewStatus.textContent += (data.live ? " Live keywords — " : " Key terms — ") + data.keywords.join(", ") + ".";
+    if (data.unavailable?.length) reviewStatus.textContent += " Unavailable publishers — " + data.unavailable.join(", ");
   } catch {
     if (run === reviewRun) {
       reviewList.replaceChildren();

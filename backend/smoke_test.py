@@ -34,6 +34,8 @@ def request(path, status=200, token="", body=None, method=None):
     client.request(method or ("POST" if body else "GET"), path, body, headers)
     response = client.getresponse()
     data = response.read()
+    if path.endswith("/image") and response.status == 200 and data.startswith(b"\x89PNG"):
+        assert response.getheader("Content-Type") == "image/png"
     client.close()
     assert response.status == status, (path, response.status, data[:200])
     print(status, path)
@@ -50,6 +52,8 @@ def check():
     from startup_check import check as check_port
     assert check_port(port) == 2
     health = request("/health")
+    if os.environ.get("FND_REQUIRE_CALIBRATION") == "1":
+        assert health["calibrated_news"]
     assert health["model_loaded"] and health["variant"] == main.config.VARIANT
     for path in ("", "login.html", "signup.html", "history.html", "about.html", "analytics.html", "analytics.js",
                  "style.css", "auth.js", "history.js", "script.js", "logo.svg"):
@@ -63,6 +67,7 @@ def check():
     request("/me", token=a)
     request("/fact-check", 401, body={"query": "two keywords"})
     request("/fact-check", 400, a, {"query": "  "})
+    request("/fact-check", 400, a, {"query": "two keywords", "source": "example.org"})
     with patch("factcheck.download", side_effect=TimeoutError):
         assert request("/fact-check", 200, a, {"query": "two keywords"})["status"] == "unavailable"
     request("/history", 401)
@@ -96,7 +101,8 @@ def check():
     with patch.object(db,"save_analysis",side_effect=RuntimeError("test")), patch.object(main.logger,"exception"):
         assert not request("/predict",200,a,form("test",png))["history_saved"]
     assert len(list(main.UPLOAD_DIR.iterdir()))==len(db.list_history(1))==2
-    plain = request("/predict",200,b,form("city park",png))
+    plain = request("/predict",200,b,form("city park",png).replace(b"sample.png", b"sample.jpg"))
+    assert request("/history/3/image",token=b) == png
     fields = b'--test123\r\nContent-Disposition: form-data; name="explain_result"\r\n\r\ntrue\r\n'
     prefix = "Breaking: " if health["variant"] == "clip_ensemble" else ""
     annotated = request("/predict",200,b,fields + form(prefix + "city park",png))

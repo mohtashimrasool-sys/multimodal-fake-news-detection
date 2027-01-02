@@ -72,10 +72,19 @@ class Ensemble:
         adapter=root/'external_adapter.pt'
         self.adapter=torch.load(adapter,map_location='cpu',weights_only=True) if adapter.exists() else None
         self.revision = None
-        revision = root / "news_revision.pt"
-        if revision.exists() and os.getenv("FND_NEWS_REVISION") != "0":
+        mode = os.getenv("FND_NEWS_REVISION", "1")
+        revision = root / ("regularized.pt" if mode == "regularized" else "news_revision.pt")
+        if mode == "regularized" and not revision.is_file():
+            raise FileNotFoundError("Missing experimental regularized.pt")
+        if revision.exists() and mode != "0":
             from news_revision import load_revision
             self.revision = load_revision(revision)
+        self.calibrated = None
+        calibration = root / "calibrated_news.pt"
+        if (mode == "1" and self.revision is not None and self.adapter is not None
+                and os.getenv("FND_CALIBRATED_NEWS", "1") == "1" and calibration.is_file()):
+            from calibrated_news import load_checked
+            self.calibrated = load_checked(calibration)
         self.models=[]
         for state in torch.load(root/'cross.pt',map_location='cpu',weights_only=True):
             net=Cross()
@@ -124,6 +133,9 @@ class Ensemble:
             if self.revision is not None:
                 from news_revision import refine
                 result = refine(self.revision, t[:, 0], v[:, 0], images or [image], result, p.temperature)
+            if self.calibrated is not None:
+                from calibrated_news import refine as calibrated_refine
+                result = calibrated_refine(self.calibrated, t[:, 0], v[:, 0], result, p.temperature)
             if not torch.isfinite(result).all():
                 raise ValueError("Invalid ensemble scores")
             return result
